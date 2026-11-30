@@ -37,12 +37,12 @@ Measured on **2026-12-01** on `Windows-11-10.0.26300-SP0 (AMD64)`, `Python 3.13.
 
 | Algorithm Implementation | Storage Backend | Atomicity Model | Throughput (req/s) | 50-Thread Concurrent Stress (Limit=10) | Over-Admission Leak? | Memory Footprint (Per User) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Fixed Window Counter | FakeRedis (`INCR` + `EXPIRE`) | Redis Atomic `INCR` | 13,959 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (1 counter) |
-| Sliding Window Counter | FakeRedis Key-Value | Atomic Lua Script | 7,004 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (2 counters) |
-| GCRA (Cell Rate) | FakeRedis String | Atomic Lua Script | 6,943 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (single TAT value) |
-| Token Bucket | FakeRedis Hash (`HMGET`/`HSET`) | Atomic Lua Script | 6,335 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (tokens + time) |
-| Leaky Bucket | FakeRedis Hash (`HMGET`/`HSET`) | Atomic Lua Script | 6,046 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (queue depth) |
-| Sliding Window Log | FakeRedis Sorted Set (`ZSET`) | Atomic Lua Script | 5,687 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(N) (timestamps) |
+| Fixed Window Counter | FakeRedis (`INCR` + `EXPIRE`) | Redis Atomic `INCR` | 14,389 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (1 counter) |
+| Sliding Window Counter | FakeRedis Key-Value | Atomic Lua Script | 7,329 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (2 counters) |
+| GCRA (Cell Rate) | FakeRedis String | Atomic Lua Script | 7,202 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (single TAT value) |
+| Token Bucket | FakeRedis Hash (`HMGET`/`HSET`) | Atomic Lua Script | 6,621 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (tokens + time) |
+| Leaky Bucket | FakeRedis Hash (`HMGET`/`HSET`) | Atomic Lua Script | 6,200 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (queue depth) |
+| Sliding Window Log | FakeRedis Sorted Set (`ZSET`) | Atomic Lua Script | 5,956 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(N) (timestamps) |
 
 Full benchmark and load test results (including any unverified items) are in [BENCHMARKS.md](BENCHMARKS.md).
 

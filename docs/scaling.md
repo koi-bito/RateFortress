@@ -6,7 +6,7 @@ These are my architectural notes on scaling RateFortress horizontally across Red
 
 ## 1. Single-Node Redis Limits
 
-RateFortress relies on Redis 7 as its distributed state store. A single Redis instance on a standard machine handles between 40,000 and 100,000 operations per second.
+RateFortress relies on Redis 7 as its distributed state store. Industry baselines for a single Redis instance on standard hardware are roughly 40,000 to 100,000 operations per second (**NOT VERIFIED** in this environment; locally measured in-process FakeRedis reached `5,956`–`14,389 req/s`).
 
 When traffic scales past that, single-node setups hit physical boundaries:
 1. Network interface saturation: Ingress TCP packet handling and OS socket backlogs fill up under heavy concurrent traffic.

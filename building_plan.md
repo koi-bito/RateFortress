@@ -352,7 +352,7 @@ I implemented GCRA in Python and Redis Lua. By tracking a single theoretical arr
 I documented Redis Cluster scaling strategies in docs/scaling.md, focusing on how hash tags route Lua scripts to keys hosted on the same cluster hash slot.
 
 ### Day 94 : Add a gRPC Alternative Interface
-I created a high-throughput binary rate limiting service using Protocol Buffers and gRPC in src/grpc_service/, offering an alternative transport for microservice topologies.
+I created a high-throughput binary rate limiting service using Protocol Buffers and gRPC in ratefortress/grpc_service/, offering an alternative transport for microservice topologies.
 
 ### Day 95 : Package the Middleware
 I packaged the rate limiting middleware into an installable distribution with pyproject.toml, documenting standalone usage in docs/package_guide.md.
@@ -383,10 +383,10 @@ I researched practical methods attackers use to circumvent rate limits, such as 
 I wrote loadtests/adversary_simulation.py to simulate adversarial traffic patterns, including randomized IP headers, rapid identity rotation, and quota boundary probing.
 
 ### Day 103 : Test & Fix Your Defenses: Trusted Proxy Validation
-I implemented CIDR-based trusted proxy validation in src/middleware/trusted_proxy.py to ignore spoofed X-Forwarded-For headers from untrusted network clients.
+I implemented CIDR-based trusted proxy validation in ratefortress/middleware/trusted_proxy.py to ignore spoofed X-Forwarded-For headers from untrusted network clients.
 
 ### Day 104 : Defense in Depth: Behavioral Signals
-I created a behavioral shield in src/middleware/behavioral_shield.py to detect suspicious request patterns and temporarily elevate throttling on misbehaving IPs.
+I created a behavioral shield in ratefortress/middleware/behavioral_shield.py to detect suspicious request patterns and temporarily elevate throttling on misbehaving IPs.
 
 ### Day 105 : Red Team Report
 I documented the adversary simulation results and defense mechanisms in docs/redteam_report.md, showing how trusted proxy checks eliminated header-spoofing bypasses.
@@ -415,10 +415,10 @@ I automated the capacity planning calculations in tests/test_system_design_calcu
 ## Week 23 : Multi-Tenant Admin Dashboard (Days 111-115)
 
 ### Day 111 : Design the Admin API
-I designed RESTful administrative endpoints in src/api/admin.py for managing API keys, tiers, and rate multipliers, requiring a secret admin key for authentication.
+I designed RESTful administrative endpoints in ratefortress/api/admin.py for managing API keys, tiers, and rate multipliers, requiring a secret admin key for authentication.
 
 ### Day 112 : Persist API Keys Properly
-I built RedisKeyStore in src/storage/key_store.py to persist key metadata in Redis hashes and index active keys in a Redis set, falling back to MemoryKeyStore for testing.
+I built RedisKeyStore in ratefortress/storage/key_store.py to persist key metadata in Redis hashes and index active keys in a Redis set, falling back to MemoryKeyStore for testing.
 
 ### Day 113 : Build the Dashboard Frontend (Part 1)
 I created the initial admin dashboard HTML template in templates/admin.html, laying out sections for active key tables, quota usage, and key generation forms.

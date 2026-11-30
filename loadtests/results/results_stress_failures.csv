@@ -1,4 +1,4 @@
 Method,Name,Error,Occurrences,First Seen,Last Seen
-GET,/api/expensive-endpoint,CatchResponseError('Unexpected status code: 0'),455,2026-10-28T20:04:11Z,2026-10-28T20:04:21Z
-GET,/api/test,CatchResponseError('Unexpected status code: 0'),1433,2026-10-28T20:04:11Z,2026-10-28T20:04:21Z
-GET,/health,CatchResponseError('Health check failed with 0'),136,2026-10-28T20:04:11Z,2026-10-28T20:04:21Z
+GET,/api/expensive-endpoint,CatchResponseError('Unexpected status code: 0'),685,2026-11-30T20:30:51Z,2026-11-30T20:31:02Z
+GET,/api/test,CatchResponseError('Unexpected status code: 0'),2422,2026-11-30T20:30:51Z,2026-11-30T20:31:02Z
+GET,/health,CatchResponseError('Health check failed with 0'),240,2026-11-30T20:30:51Z,2026-11-30T20:31:01Z

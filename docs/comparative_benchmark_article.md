@@ -49,12 +49,12 @@ Measured on **2026-12-01** (`Windows-11-10.0.26300-SP0 AMD64`, `Python 3.13.13`,
 ========================================================================================
 Algorithm                 | Throughput (req/s) | Elapsed (s)  | Memory Footprint
 ----------------------------------------------------------------------------------------
-GCRA (Cell Rate)          | 1,524,111 req/s    | 0.0066s      | O(1) — Single TAT timestamp
-Sliding Window Log        | 1,294,733 req/s    | 0.0077s      | O(N) — Deque timestamps
-Fixed Window Counter      | 1,137,074 req/s    | 0.0088s      | O(1) — Counter + epoch
-Leaky Bucket              | 820,695 req/s      | 0.0122s      | O(1) — Virtual leak
-Sliding Window Counter    | 741,510 req/s      | 0.0135s      | O(1) — 2 integer counters
-Token Bucket              | 625,677 req/s      | 0.0160s      | O(1) — Tokens + timestamp
+GCRA (Cell Rate)          | 1,580,128 req/s    | 0.0063s      | O(1) — Single TAT timestamp
+Sliding Window Log        | 1,316,829 req/s    | 0.0076s      | O(N) — Deque timestamps
+Fixed Window Counter      | 1,249,297 req/s    | 0.0080s      | O(1) — Counter + epoch
+Leaky Bucket              | 857,846 req/s      | 0.0117s      | O(1) — Virtual leak
+Sliding Window Counter    | 791,027 req/s      | 0.0126s      | O(1) — 2 integer counters
+Token Bucket              | 648,189 req/s      | 0.0154s      | O(1) — Tokens + timestamp
 ========================================================================================
 ```
 
@@ -79,27 +79,27 @@ Fixed Window Counter cannot be trusted on endpoints where doubling nominal traff
 In-memory benchmarks are theoretical because single-instance rate limiting fails in horizontally scaled clusters. If an API runs 5 pods behind a round-robin load balancer, an abuser with a limit of 10 req/min can execute 50 requests per minute without externalized state.
 
 When moving state to Redis/FakeRedis, script and serialization overhead dominate:
-- In-memory pure Python (2026-12-01, Python 3.13.13): `625,677` – `1,524,111 req/s`
-- In-process FakeRedis (`USE_FAKE_REDIS=true`, 2026-12-01, Python 3.13.13): `5,687` – `13,959 req/s` (live external Redis 7 container: **NOT RE-VERIFIED**)
+- In-memory pure Python (2026-12-01, Python 3.13.13): `648,189` – `1,580,128 req/s`
+- In-process FakeRedis (`USE_FAKE_REDIS=true`, 2026-12-01, Python 3.13.13): `5,956` – `14,389 req/s` (live external Redis 7 container: **NOT VERIFIED**)
 
 ### Concurrency Stress Test: 50 Threads Hammering a Limit of 10 (2026-12-01, FakeRedis)
 When 50 concurrent threads synchronized on `threading.Barrier(50)` simultaneously attempt to claim quota:
-- Non-Atomic `GET` then `INCR` (with 1ms yield): Allowed 49 requests, blocked 1 request (390% leak).
+- Non-Atomic `GET` then `INCR` (with 1ms yield): Allowed 50 requests, blocked 0 requests (400% leak).
 - RateFortress Atomic Redis/Lua Limiters: Allowed exactly 10 requests, blocked exactly 40 requests (0.0% leak).
 
 Throughput in FakeRedis (`benchmarks/run_redis_benchmark.py`, 2026-12-01, Python 3.13.13):
-- Redis Fixed Window (`INCR`/`EXPIRE`): `13,959 req/s` (`0.7164s`)
-- Redis Sliding Window Counter (Lua): `7,004 req/s` (`1.4277s`)
-- Redis GCRA (Lua): `6,943 req/s` (`1.4404s`)
-- Redis Token Bucket (Lua): `6,335 req/s` (`1.5784s`)
-- Redis Leaky Bucket (Lua): `6,046 req/s` (`1.6540s`)
-- Redis Sliding Window Log (Lua): `5,687 req/s` (`1.7585s`)
+- Redis Fixed Window (`INCR`/`EXPIRE`): `14,389 req/s` (`0.6950s`)
+- Redis Sliding Window Counter (Lua): `7,329 req/s` (`1.3645s`)
+- Redis GCRA (Lua): `7,202 req/s` (`1.3884s`)
+- Redis Token Bucket (Lua): `6,621 req/s` (`1.5103s`)
+- Redis Leaky Bucket (Lua): `6,200 req/s` (`1.6129s`)
+- Redis Sliding Window Log (Lua): `5,956 req/s` (`1.6789s`)
 
 ---
 
 ## 5. Event Loop Starvation: Synchronous vs. Asynchronous Redis
 
-Direct 500-user sync-vs-async Locust comparison (`loadtests/run_load_tests.py`): **NOT RE-VERIFIED** in this environment.
+Direct 500-user sync-vs-async Locust comparison against live external Redis 7: **NOT VERIFIED** in this environment (under in-process `FakeRedis`, `500users_sync` reached `709.0 req/s` at `130.0 ms` p50 vs `500users_async` at `711.0 req/s` and `130.0 ms` p50 because FakeRedis does not perform real socket I/O).
 
 When synchronous socket calls execute inside an ASGI handler, the thread stalls waiting for network I/O, blocking Uvicorn's event loop from servicing other concurrent connections. Using `redis.asyncio` keeps the event loop non-blocking while awaiting Redis responses.
 

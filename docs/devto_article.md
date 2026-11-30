@@ -40,12 +40,12 @@ Measured on **2026-12-01** (`Windows-11-10.0.26300-SP0 AMD64`, `Python 3.13.13`,
 
 ```
 Algorithm                 Throughput (req/s)   Elapsed (s)   Per-User Memory
-GCRA (Cell Rate)          1,524,111 req/s      0.0066s       O(1) (Single TAT timestamp)
-Sliding Window Log        1,294,733 req/s      0.0077s       O(N) (Timestamps)
-Fixed Window Counter      1,137,074 req/s      0.0088s       O(1) (Counter + epoch)
-Leaky Bucket              820,695 req/s        0.0122s       O(1) (Virtual math)
-Sliding Window Counter    741,510 req/s        0.0135s       O(1) (2 counters)
-Token Bucket              625,677 req/s        0.0160s       O(1) (Tokens + timestamp)
+GCRA (Cell Rate)          1,580,128 req/s      0.0063s       O(1) (Single TAT timestamp)
+Sliding Window Log        1,316,829 req/s      0.0076s       O(N) (Timestamps)
+Fixed Window Counter      1,249,297 req/s      0.0080s       O(1) (Counter + epoch)
+Leaky Bucket              857,846 req/s        0.0117s       O(1) (Virtual math)
+Sliding Window Counter    791,027 req/s        0.0126s       O(1) (2 counters)
+Token Bucket              648,189 req/s        0.0154s       O(1) (Tokens + timestamp)
 ```
 
 In memory, every algorithm runs in microseconds. However, in-memory state cannot scale across multiple API containers behind a load balancer.
@@ -54,17 +54,17 @@ In memory, every algorithm runs in microseconds. However, in-memory state cannot
 
 ## 2. Distributed Redis: Why Lua Scripting Matters
 
-Measured on **2026-12-01** (`Windows-11-10.0.26300-SP0 AMD64`, `Python 3.13.13`, in-process **FakeRedis** `USE_FAKE_REDIS=true` via `benchmarks/run_redis_benchmark.py`; live external Redis 7 container throughput: **NOT RE-VERIFIED**):
-- Redis Fixed Window (`INCR`/`EXPIRE`): `13,959 req/s` (`0.7164s`)
-- Redis Sliding Window Counter (Lua): `7,004 req/s` (`1.4277s`)
-- Redis GCRA (Lua): `6,943 req/s` (`1.4404s`)
-- Redis Token Bucket (Lua): `6,335 req/s` (`1.5784s`)
-- Redis Leaky Bucket (Lua): `6,046 req/s` (`1.6540s`)
-- Redis Sliding Window Log (Lua): `5,687 req/s` (`1.7585s`)
+Measured on **2026-12-01** (`Windows-11-10.0.26300-SP0 AMD64`, `Python 3.13.13`, in-process **FakeRedis** `USE_FAKE_REDIS=true` via `benchmarks/run_redis_benchmark.py`; live external Redis 7 container throughput: **NOT VERIFIED**):
+- Redis Fixed Window (`INCR`/`EXPIRE`): `14,389 req/s` (`0.6950s`)
+- Redis Sliding Window Counter (Lua): `7,329 req/s` (`1.3645s`)
+- Redis GCRA (Lua): `7,202 req/s` (`1.3884s`)
+- Redis Token Bucket (Lua): `6,621 req/s` (`1.5103s`)
+- Redis Leaky Bucket (Lua): `6,200 req/s` (`1.6129s`)
+- Redis Sliding Window Log (Lua): `5,956 req/s` (`1.6789s`)
 
 ### The 50-Thread Race Condition Test (2026-12-01, FakeRedis)
 When 50 concurrent threads synchronized on `threading.Barrier(50)` simultaneously claimed quota against a limit of 10:
-- Non-atomic Redis `GET` then `INCR` (with 1ms yield): Admitted 49 requests, blocked 1 (390% leak).
+- Non-atomic Redis `GET` then `INCR` (with 1ms yield): Admitted 50 requests, blocked 0 (400% leak).
 - Atomic Lua scripts (`EVALSHA`): Admitted exactly 10 requests and blocked 40 (0% leak).
 
 Because Redis processes Lua scripts atomically within its single execution loop, token checks, refills, and decrements occur in an isolated step.
@@ -73,7 +73,7 @@ Because Redis processes Lua scripts atomically within its single execution loop,
 
 ## 3. The Async Win: Preventing Event-Loop Starvation
 
-Direct 500-user sync-vs-async Locust comparison (`loadtests/run_load_tests.py`): **NOT RE-VERIFIED** in this environment.
+Direct 500-user sync-vs-async Locust comparison against live external Redis 7: **NOT VERIFIED** in this environment (under in-process FakeRedis, `500users_sync` reached `709.0 req/s` vs `500users_async` `711.0 req/s`, both `130.0 ms` p50).
 
 Using `redis.asyncio` prevents synchronous Redis socket I/O from blocking Uvicorn's async event loop thread under concurrent load.
 

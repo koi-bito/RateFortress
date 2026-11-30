@@ -144,7 +144,7 @@ class RedisKeyStore(KeyStore):
                     callback(data)
 
             pubsub.subscribe(**{self.INVALIDATION_CHANNEL: _handler})
-            return pubsub.run_in_thread(daemon=True)
+            return pubsub.run_in_thread(sleep_time=0.05, daemon=True)
         except Exception as exc:
             logger.warning("Failed to subscribe to key invalidations: %s", exc)
             return None

@@ -29,7 +29,7 @@ I built RateFortress to implement six algorithms in Python and Redis, back them 
 
 ## 6:00 to 9:00: Concurrency & Atomic Lua Scripts
 
-On Day 42, I tested 50 concurrent threads against a limit of 10. When using non-atomic `GET` then `INCR` checks (re-verified on 2026-12-01 with FakeRedis, Python 3.13.13), 49 requests slipped through because threads checked the counter before other threads incremented it.
+On Day 42, I tested 50 concurrent threads against a limit of 10. When using non-atomic `GET` then `INCR` checks (re-verified on 2026-12-01 with FakeRedis, Python 3.13.13), 50 requests slipped through because threads checked the counter before other threads incremented it.
 
 To fix this, I moved the check and mutation logic into Redis Lua scripts. Redis runs Lua scripts atomically on its single execution thread, so check-and-increment operations execute in a single step with 0% over-admission.
 

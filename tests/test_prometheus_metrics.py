@@ -63,18 +63,24 @@ def test_limiter_overhead_histogram_recorded():
 
 def test_metrics_endpoint_respects_rate_limiting():
     """Telemetry endpoint /metrics respects its configured rate limit (60 req/min)."""
+    from unittest.mock import patch
+
+    from ratefortress.algorithms.fixed_window import FixedWindowCounter
+
     app = create_app(backend="memory")
     client = TestClient(app)
 
-    # 60 requests succeed within the limit
-    for _ in range(60):
-        resp = client.get("/metrics")
-        assert resp.status_code == 200
+    # Pin the FixedWindowCounter clock inside a single 60s window to avoid :00 rollover flakiness
+    with patch.object(FixedWindowCounter, "_now", return_value=1700000040.0):
+        # 60 requests succeed within the limit
+        for _ in range(60):
+            resp = client.get("/metrics")
+            assert resp.status_code == 200
 
-    # 61st request exceeds the configured limit
-    resp = client.get("/metrics")
-    assert resp.status_code == 429
-    assert resp.headers["X-RateLimit-Limit"] == "60"
+        # 61st request exceeds the configured limit
+        resp = client.get("/metrics")
+        assert resp.status_code == 429
+        assert resp.headers["X-RateLimit-Limit"] == "60"
 
 
 def test_multiprocess_metrics_aggregation(tmp_path, monkeypatch):

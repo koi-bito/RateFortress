@@ -59,7 +59,7 @@ def test_adr_contains_empirical_benchmark_evidence():
     adr_path = Path("docs") / "ADR-001-algorithm-choice.md"
     text = adr_path.read_text(encoding="utf-8")
 
-    assert "1,524,111" in text  # GCRA Python throughput
-    assert "625,677" in text  # Token Bucket Python throughput
-    assert "6,943" in text  # GCRA FakeRedis throughput
+    assert "1,580,128" in text  # GCRA Python throughput
+    assert "648,189" in text  # Token Bucket Python throughput
+    assert "7,202" in text  # GCRA FakeRedis throughput
     assert "**Status:** Accepted" in text

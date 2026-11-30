@@ -77,6 +77,7 @@ ACTIVE_REQUESTS = Gauge(
 CIRCUIT_BREAKER_STATE = Gauge(
     "ratefortress_circuit_breaker_state",
     "Current CircuitBreaker state (0=closed, 1=open, 2=half_open)",
+    multiprocess_mode="mostrecent",
 )
 
 

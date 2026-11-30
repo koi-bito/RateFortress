@@ -11,7 +11,10 @@ import os
 import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
+
+import psutil
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 RESULTS_DIR = BASE_DIR / "loadtests" / "results"
@@ -19,6 +22,39 @@ PYTHON_EXE = sys.executable
 LOCUST_EXE = Path(sys.executable).parent / "locust.exe"
 if not LOCUST_EXE.exists():
     LOCUST_EXE = Path(sys.executable).parent / "locust"
+
+
+def wait_for_server(port: int = 8000, timeout: float = 30.0) -> bool:
+    """Polls server /health endpoint until ready or timeout."""
+    start = time.time()
+    url = f"http://127.0.0.1:{port}/health"
+    while time.time() - start < timeout:
+        try:
+            with urllib.request.urlopen(url, timeout=1.0) as resp:
+                if resp.status == 200:
+                    return True
+        except Exception:
+            time.sleep(0.3)
+    return False
+
+
+def stop_server(proc: subprocess.Popen) -> None:
+    """Terminates the server process and any child processes spawned by venv launchers."""
+    try:
+        parent = psutil.Process(proc.pid)
+        children = parent.children(recursive=True)
+        for child in children:
+            child.terminate()
+        parent.terminate()
+        _, alive = psutil.wait_procs([parent, *children], timeout=5)
+        for p in alive:
+            p.kill()
+    except psutil.NoSuchProcess:
+        pass
+    try:
+        proc.wait(timeout=5)
+    except Exception:
+        pass
 
 
 def start_server(backend: str, port: int = 8000) -> subprocess.Popen:
@@ -43,8 +79,8 @@ def start_server(backend: str, port: int = 8000) -> subprocess.Popen:
     proc = subprocess.Popen(
         cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
     )
-    # Give server a moment to bind socket
-    time.sleep(2.0)
+    if not wait_for_server(port=port, timeout=30.0):
+        print(f"    [!] Warning: Server at port {port} did not respond within 30s.")
     return proc
 
 
@@ -202,8 +238,7 @@ def main():
         if s:
             summaries.append(s)
     finally:
-        proc.terminate()
-        proc.wait()
+        stop_server(proc)
 
     # 2. Day 47: 100 Users Baseline Run (in-memory)
     proc = start_server(backend="memory")
@@ -215,8 +250,7 @@ def main():
         if s:
             summaries.append(s)
     finally:
-        proc.terminate()
-        proc.wait()
+        stop_server(proc)
 
     # 3. Day 48: 500 Users with Synchronous Redis (Event-Loop Blocking)
     proc = start_server(backend="redis_sync")
@@ -228,8 +262,7 @@ def main():
         if s:
             summaries.append(s)
     finally:
-        proc.terminate()
-        proc.wait()
+        stop_server(proc)
 
     # 4. Day 48: 500 Users with Asynchronous Redis (Non-blocking Event Loop)
     proc = start_server(backend="redis_async")
@@ -244,8 +277,7 @@ def main():
         if s:
             summaries.append(s)
     finally:
-        proc.terminate()
-        proc.wait()
+        stop_server(proc)
 
     # 5. Day 49: 1000 Users Scale Test (Async Redis)
     proc = start_server(backend="redis_async")
@@ -257,8 +289,7 @@ def main():
         if s:
             summaries.append(s)
     finally:
-        proc.terminate()
-        proc.wait()
+        stop_server(proc)
 
     # 6. Day 49: Stress Test / Capacity Ceiling (1500 users)
     proc = start_server(backend="redis_async")
@@ -270,8 +301,7 @@ def main():
         if s:
             summaries.append(s)
     finally:
-        proc.terminate()
-        proc.wait()
+        stop_server(proc)
 
     # Print summary table
     print("\n================== LOAD TEST RESULTS SUMMARY ==================")

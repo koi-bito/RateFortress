@@ -12,11 +12,11 @@ In real systems, rate limiters protect databases from cascading failures and enf
 
 I built RateFortress to address those issues directly. It implements six algorithms (Fixed Window, Sliding Window Log, Sliding Window Counter, Token Bucket, Leaky Bucket, and GCRA) backed by Redis Lua scripts. It also includes endpoint prefix matching with a trie, Circuit Breaker fail-open handling, trusted proxy checks, and Prometheus metrics.
 
-In benchmarks measured on 2026-12-01 (Windows 11, Python 3.13.13), the in-memory Python limiters process 625,677 to 1,524,111 requests per second (`benchmarks/run_benchmark.py`), while FakeRedis Lua scripts process 5,687 to 7,004 requests per second (`benchmarks/run_redis_benchmark.py`, `USE_FAKE_REDIS=true`) with zero concurrency leaks under 50-thread stress tests (live Redis 7 container throughput: NOT RE-VERIFIED)."
+In benchmarks measured on 2026-12-01 (Windows 11, Python 3.13.13), the in-memory Python limiters process 648,189 to 1,580,128 requests per second (`benchmarks/run_benchmark.py`), while FakeRedis Lua scripts process 5,956 to 7,329 requests per second (`benchmarks/run_redis_benchmark.py`, `USE_FAKE_REDIS=true`) with zero concurrency leaks under 50-thread stress tests (live Redis 7 container throughput: NOT VERIFIED)."
 
 ---
 
-## 2. Capacity Estimation Quick Reference (Theoretical Sizing Model — NOT RE-VERIFIED on live cluster)
+## 2. Capacity Estimation Quick Reference (Theoretical Sizing Model — NOT VERIFIED on live cluster)
 
 When asked to size for 1 million requests per second with 10 million daily active keys:
 

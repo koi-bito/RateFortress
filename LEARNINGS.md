@@ -255,7 +255,7 @@ Configured alert rules for sustained 429 spikes and high error rates. Full obser
 ### Day 67 : Designing the `/compare` Response Contract First
 Designed the JSON response structure for /compare before writing any logic. Having a clear schema first kept the implementation focused.
 
-### Day 68 : Multi-Algorithm Simulation Engine (`src/api/compare.py`)
+### Day 68 : Multi-Algorithm Simulation Engine (`ratefortress/api/compare.py`)
 Built the comparison engine to run synthetic traffic through all six algorithms simultaneously. It tracks allowed counts, blocked counts, and timings across identical request sequences.
 
 ### Day 69 : Qualitative Tradeoff Matrix & Single-Scenario Best Choices
@@ -344,7 +344,7 @@ Implemented GCRA in Python and Redis Lua. It tracks a single theoretical arrival
 Documented how to shard keys across Redis Cluster nodes using hash tags so multi-key Lua operations stay on the same slot.
 
 ### Day 94 : High-Throughput gRPC Alternative Interface
-Added a gRPC service using Protocol Buffers in src/grpc_service/, providing a fast binary transport option alongside REST.
+Added a gRPC service using Protocol Buffers in ratefortress/grpc_service/, providing a fast binary transport option alongside REST.
 
 ### Day 95 : Reusable Middleware Package (`pyproject.toml`)
 Packaged the middleware into a clean Python library with pyproject.toml so it can be installed independently.
@@ -365,10 +365,10 @@ Researched how attackers get around rate limiters using IP spoofing headers, rot
 ### Day 102 : Attacker Simulation Script (`loadtests/adversary_simulation.py`)
 Wrote a test script that attempts to spoof X-Forwarded-For headers and rotate client IPs rapidly to bypass limits.
 
-### Day 103 : Hardening Defenses: Trusted Proxy Validation (`src/middleware/trusted_proxy.py`)
+### Day 103 : Hardening Defenses: Trusted Proxy Validation (`ratefortress/middleware/trusted_proxy.py`)
 Built CIDR-based proxy validation so X-Forwarded-For headers are only trusted if the immediate upstream client IP is in a configured proxy list.
 
-### Day 104 : Defense in Depth: Behavioral Anomaly Detection (`src/middleware/behavioral_shield.py`)
+### Day 104 : Defense in Depth: Behavioral Anomaly Detection (`ratefortress/middleware/behavioral_shield.py`)
 Added a simple behavioral shield that tracks 429 frequency per IP and temporarily clamps down on suspicious traffic patterns.
 
 ### Day 105 : Red Team Report & Evolution of Understanding
@@ -397,10 +397,10 @@ Wrote tests in tests/test_system_design_calculations.py to verify that capacity 
 
 ## Week 23 : Multi-Tenant Admin Dashboard (Days 111-115)
 
-### Day 111 : Designing the Multi-Tenant Admin API (`src/api/admin.py`)
+### Day 111 : Designing the Multi-Tenant Admin API (`ratefortress/api/admin.py`)
 Built REST endpoints to issue, view, update, rotate, and revoke API keys, secured by an admin secret header.
 
-### Day 112 : Persistent Key Store (`src/storage/key_store.py` & `scripts/seed_admin_keys.py`)
+### Day 112 : Persistent Key Store (`ratefortress/storage/key_store.py` & `scripts/seed_admin_keys.py`)
 Built RedisKeyStore to persist key metadata in Redis hashes and index active keys, with an in-memory fallback for local testing.
 
 ### Day 115 : Integration Testing & Verification (`tests/test_admin_api.py`)
@@ -416,11 +416,11 @@ Noticed that the in-memory priority queue is isolated per worker process. Across
 
 ## Follow-Up Improvements (Days 141-143)
 
-### Day 141 : Rate Limit by Compound Key (`src/middleware/rate_limit_middleware.py`)
+### Day 141 : Rate Limit by Compound Key (`ratefortress/middleware/rate_limit_middleware.py`)
 Added compound keys combining API key, route path, and IP address. This lets the gateway enforce both a per-key limit on a specific endpoint and a global per-IP limit simultaneously.
 
-### Day 142 : Warm-Up & Cold-Start Behavior (`src/api/main.py`)
+### Day 142 : Warm-Up & Cold-Start Behavior (`ratefortress/api/main.py`)
 Separated /health (liveness) from /health/ready (readiness). A restarted worker checks Redis connectivity before accepting traffic, preventing errors during rolling deploys.
 
-### Day 143 : Graceful Shutdown Handling (`src/middleware/rate_limit_middleware.py` & `src/api/main.py`)
+### Day 143 : Graceful Shutdown Handling (`ratefortress/middleware/rate_limit_middleware.py` & `ratefortress/api/main.py`)
 Added signal handling for SIGTERM and SIGINT. When the process gets a shutdown signal, it stops taking new traffic with 503 and drains in-flight requests within a grace period. With shutdown draining and cold-start health checks verified, the system is reliable across deployments and restarts. That completes the full 143-day engineering log.

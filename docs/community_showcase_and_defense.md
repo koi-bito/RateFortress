@@ -17,8 +17,8 @@ Benchmark Report: https://github.com/koi-bito/RateFortress/blob/main/BENCHMARKS.
 Why I built this:
 Most tutorials explain rate limiting with a simple in-memory counter or a basic redis.incr() call. In real systems, that breaks down:
 1. In-memory counters multiply allowed quotas across worker instances behind a load balancer.
-2. Naive Redis GET then INCR commands leak under concurrency. In a 50-thread test against FakeRedis (2026-12-01, Python 3.13.13), non-atomic `GET` then `INCR` admitted 49 requests against a limit of 10, whereas atomic Lua scripts admitted exactly 10.
-3. Synchronous Redis calls in async frameworks block the event loop; using `redis.asyncio` keeps the event loop unblocked (500-user sync-vs-async Locust comparison: **NOT RE-VERIFIED** in this environment).
+2. Naive Redis GET then INCR commands leak under concurrency. In a 50-thread test against FakeRedis (2026-12-01, Python 3.13.13), non-atomic `GET` then `INCR` admitted 50 requests against a limit of 10, whereas atomic Lua scripts admitted exactly 10.
+3. Synchronous Redis calls in async frameworks block the event loop; using `redis.asyncio` keeps the event loop unblocked (live external Redis 7 500-user sync-vs-async comparison: **NOT VERIFIED** in this environment; under in-process FakeRedis both achieved ~`710 req/s` at `130.0 ms` p50).
 
 What is included:
 - Six algorithms: Fixed Window, Sliding Window Log, Sliding Window Counter, Token Bucket, Leaky Bucket, and GCRA.
@@ -47,7 +47,7 @@ Key discussion points:
 ### Why Python instead of Go or Rust for a rate limiter?
 For an edge proxy handling millions of raw TCP connections, Go or Rust makes total sense. That is why Envoy and Cloudflare use them.
 
-However, many backend services run on Python frameworks like FastAPI or Django. RateFortress pushes rate calculations into Redis Lua scripts and keeps the Python layer asynchronous (live multi-worker external Redis throughput: **NOT RE-VERIFIED** in this environment; in-process FakeRedis Lua benchmarks reached `5,687`–`7,004 req/s` on 2026-12-01). It is also much easier to read and experiment with all six algorithms in Python.
+However, many backend services run on Python frameworks like FastAPI or Django. RateFortress pushes rate calculations into Redis Lua scripts and keeps the Python layer asynchronous (live multi-worker external Redis throughput: **NOT VERIFIED** in this environment; in-process FakeRedis Lua benchmarks reached `5,956`–`7,329 req/s` on 2026-12-01). It is also much easier to read and experiment with all six algorithms in Python.
 
 ### Why not just use Redis Cell?
 Redis Cell is a solid Rust module for GCRA, but many managed cloud environments like AWS ElastiCache do not allow loading custom C or Rust modules. RateFortress uses vanilla Redis primitives and standard Lua scripts (EVALSHA), so it runs on any standard Redis provider without custom module installation.

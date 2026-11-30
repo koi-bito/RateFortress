@@ -48,11 +48,11 @@ Measured on **2026-12-01** (`Windows-11-10.0.26300-SP0 AMD64`, `Python 3.13.13`,
 
 | Algorithm | Local Python Throughput | FakeRedis Throughput | Memory / Key | Exactness | Bursts Allowed? |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **GCRA** | **1,524,111 req/s** | **6,943 req/s** | ~124 B (est., NOT RE-VERIFIED) | Exact | Yes (Bounded) |
-| **Token Bucket** | **625,677 req/s** | **6,335 req/s** | ~144 B (est., NOT RE-VERIFIED) | Exact | Yes (Bounded) |
-| **Sliding Window Counter** | 741,510 req/s | 7,004 req/s | ~150 B (est., NOT RE-VERIFIED) | Approx (±5%) | Yes (Smoothed) |
-| **Fixed Window** | 1,137,074 req/s | 13,959 req/s | ~112 B (est., NOT RE-VERIFIED) | Exact | Flawed ($2\times$) |
-| **Sliding Window Log** | 1,294,733 req/s | 5,687 req/s | ~7,300 B (est., NOT RE-VERIFIED) | Exact | Strict |
+| **GCRA** | **1,580,128 req/s** | **7,202 req/s** | ~124 B (est., NOT VERIFIED) | Exact | Yes (Bounded) |
+| **Token Bucket** | **648,189 req/s** | **6,621 req/s** | ~144 B (est., NOT VERIFIED) | Exact | Yes (Bounded) |
+| **Sliding Window Counter** | 791,027 req/s | 7,329 req/s | ~150 B (est., NOT VERIFIED) | Approx (±5%) | Yes (Smoothed) |
+| **Fixed Window** | 1,249,297 req/s | 14,389 req/s | ~112 B (est., NOT VERIFIED) | Exact | Flawed ($2\times$) |
+| **Sliding Window Log** | 1,316,829 req/s | 5,956 req/s | ~7,300 B (est., NOT VERIFIED) | Exact | Strict |
 
 GCRA achieved slightly higher throughput because it updates only a single timestamp (the theoretical arrival time) instead of refilling and decrementing token counts. Token Bucket offers better developer usability, since remaining tokens directly map to the X-RateLimit-Remaining header.
 
@@ -60,8 +60,8 @@ GCRA achieved slightly higher throughput because it updates only a single timest
 
 ## 5. Consequences & Operational Notes
 
-- Predictable memory: Memory usage scales linearly at roughly 144 bytes per key in Redis, so 10 million keys take around 2.2 GB.
+- Predictable memory: Theoretical Redis object sizing is ~144 bytes per key for Token Bucket (~2.16 GB for 10M keys with 50% fragmentation buffer; **NOT RE-VERIFIED** on live Redis 7).
 - Constant time evaluation: Both Token Bucket and GCRA run in O(1) arithmetic operations inside single Redis Lua executions.
 - Variable costs: Deducting multiple tokens for an expensive route requires only a single decrement parameter.
 - Downstream protection: If a bucket has a capacity of 100, a client can dump 100 calls in milliseconds. To protect fragile downstream services, I recommend using shorter refill intervals (such as 10 tokens per second with a burst of 15) rather than large minute-long windows.
-- Clock synchronization: Both algorithms depend on accurate time, so all Redis evaluations use redis.call('TIME') to avoid client clock drift.
+- Clock synchronization: Both algorithms currently pass Python `time.time()` from the gateway into `ARGV[3]` (`ratefortress/algorithms/redis_gcra.py`, `ratefortress/algorithms/redis_token_bucket.py`) rather than calling `redis.call('TIME')`, so gateway hosts must keep NTP synchronized (or switch Lua timestamps to `redis.call('TIME')` if strict single-clock authority is needed).
