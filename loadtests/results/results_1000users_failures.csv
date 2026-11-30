@@ -1,0 +1,7 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,/api/expensive-endpoint,CatchResponseError('Unexpected status code: 0'),128,2026-11-30T21:23:52Z,2026-11-30T21:23:59Z
+GET,/health,CatchResponseError('Health check failed with 503'),453,2026-11-30T21:23:48Z,2026-11-30T21:23:59Z
+GET,/api/expensive-endpoint,CatchResponseError('Unexpected status code: 503'),871,2026-11-30T21:23:49Z,2026-11-30T21:23:59Z
+GET,/api/test,CatchResponseError('Unexpected status code: 503'),2855,2026-11-30T21:23:47Z,2026-11-30T21:23:59Z
+GET,/api/test,CatchResponseError('Unexpected status code: 0'),407,2026-11-30T21:23:53Z,2026-11-30T21:23:59Z
+GET,/health,CatchResponseError('Health check failed with 0'),40,2026-11-30T21:23:53Z,2026-11-30T21:23:59Z
