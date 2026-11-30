@@ -1,4 +1,4 @@
 Method,Name,Error,Occurrences,First Seen,Last Seen
-GET,/health,CatchResponseError('Health check failed with 503'),230,2026-11-30T21:16:34Z,2026-11-30T21:16:41Z
-GET,/api/expensive-endpoint,CatchResponseError('Unexpected status code: 503'),412,2026-11-30T21:16:34Z,2026-11-30T21:16:41Z
-GET,/api/test,CatchResponseError('Unexpected status code: 503'),1438,2026-11-30T21:16:34Z,2026-11-30T21:16:41Z
+GET,/health,CatchResponseError('Health check failed with 503'),170,2026-11-30T21:23:32Z,2026-11-30T21:23:41Z
+GET,/api/expensive-endpoint,CatchResponseError('Unexpected status code: 503'),360,2026-11-30T21:23:32Z,2026-11-30T21:23:41Z
+GET,/api/test,CatchResponseError('Unexpected status code: 503'),1151,2026-11-30T21:23:32Z,2026-11-30T21:23:41Z
