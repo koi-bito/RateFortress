@@ -15,7 +15,7 @@ export const options = {
 };
 
 export default function () {
-  const res = http.get("http://127.0.0.1:8000/api/test", {
+  const res = http.get(__ENV.TARGET_URL || "http://127.0.0.1:8000/api/test", {
     headers: { "X-API-Key": "key_free_abc" },
   });
   check(res, {

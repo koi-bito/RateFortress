@@ -434,23 +434,26 @@ def main():
     report_only = "--report-only" in sys.argv
 
     if not report_only:
+        port = int(os.getenv("RATEFORTRESS_LOADTEST_PORT", "8000"))
+        target_url = f"http://127.0.0.1:{port}/api/test"
+
         # 1. Day 52: k6 Setup & Day 53: Comparison with Locust
         print("\n--- [Day 52 & Day 53] k6 Ramp vs. Locust Ramp Comparison ---", flush=True)
-        server_proc = start_server(backend="redis_async", port=8000)
+        server_proc = start_server(backend="redis_async", port=port)
         try:
             k6_script = BASE_DIR / "loadtests" / "k6_test.js"
             k6_summary_file = RESULTS_DIR / "k6_test_summary.json"
-            k6_env = {"STAGE_1": "10s", "STAGE_2": "15s", "STAGE_3": "5s"}
+            k6_env = {"STAGE_1": "10s", "STAGE_2": "15s", "STAGE_3": "5s", "TARGET_URL": target_url}
             k6_summary = run_k6(k6_script, k6_summary_file, env_vars=k6_env)
 
             # Day 53: Locust equivalent ramp test
-            locust_summary = run_locust_ramp(users=500, spawn_rate=25, run_time="30s", csv_prefix="results_locust_k6_comp")
+            locust_summary = run_locust_ramp(users=500, spawn_rate=25, run_time="30s", csv_prefix="results_locust_k6_comp", port=port)
         finally:
             stop_server(server_proc)
 
         # 2. Day 54: Spike Testing (10 -> 1500 VUs)
         print("\n--- [Day 54] Instant Spike Testing (10 -> 1500 VUs) ---", flush=True)
-        server_proc = start_server(backend="redis_async", port=8000)
+        server_proc = start_server(backend="redis_async", port=port)
         try:
             spike_script = BASE_DIR / "loadtests" / "k6_spike_test.js"
             spike_summary_file = RESULTS_DIR / "k6_spike_summary.json"
@@ -460,6 +463,7 @@ def main():
                 "SPIKE_STAGE_3": "12s",
                 "SPIKE_STAGE_4": "5s",
                 "SPIKE_STAGE_5": "5s",
+                "TARGET_URL": target_url,
             }
             spike_summary = run_k6(spike_script, spike_summary_file, env_vars=spike_env)
         finally:
@@ -467,9 +471,9 @@ def main():
 
         # 3. Day 55: Soak Testing & Memory Tracking
         print("\n--- [Day 55] Soak Testing & Memory Stability Profiling ---", flush=True)
-        server_proc = start_server(backend="redis_async", port=8000)
+        server_proc = start_server(backend="redis_async", port=port)
         try:
-            soak_summary, memory_timeline = run_soak_test(server_pid=server_proc.pid, duration_seconds=30, port=8000)
+            soak_summary, memory_timeline = run_soak_test(server_pid=server_proc.pid, duration_seconds=30, port=port)
         finally:
             stop_server(server_proc)
     else:

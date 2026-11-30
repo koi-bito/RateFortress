@@ -6,8 +6,14 @@ import pytest
 
 from ratefortress.storage.redis_client import get_redis_client
 
+def _live_redis_requested() -> bool:
+    return bool(os.getenv("TARGET_LIVE_REDIS")) or os.getenv(
+        "USE_FAKE_REDIS", ""
+    ).lower() in ("0", "false", "no")
+
+
 # Check tests default to fast isolated execution unless live Redis is targeted
-if not os.getenv("TARGET_LIVE_REDIS"):
+if not _live_redis_requested():
     os.environ["USE_FAKE_REDIS"] = "true"
 os.environ["TESTING"] = "true"
 
@@ -16,7 +22,7 @@ os.environ["TESTING"] = "true"
 @pytest.fixture(autouse=True)
 def configure_test_environment(monkeypatch):
     """Check test runs default to fast isolated execution unless live Redis is targeted."""
-    if not os.getenv("TARGET_LIVE_REDIS"):
+    if not _live_redis_requested():
         monkeypatch.setenv("USE_FAKE_REDIS", "true")
 
 

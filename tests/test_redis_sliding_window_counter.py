@@ -1,5 +1,6 @@
 """Unit and multi-instance tests for RedisSlidingWindowCounter rate limiter."""
 
+import os
 import time
 
 import pytest
@@ -10,7 +11,12 @@ from ratefortress.storage.redis_client import get_redis_client
 
 @pytest.fixture
 def redis_client(monkeypatch):
-    monkeypatch.setenv("USE_FAKE_REDIS", "true")
+    if not os.getenv("TARGET_LIVE_REDIS") and os.getenv("USE_FAKE_REDIS", "").lower() not in (
+        "0",
+        "false",
+        "no",
+    ):
+        monkeypatch.setenv("USE_FAKE_REDIS", "true")
     client = get_redis_client(db=1)
     client.flushdb()
     yield client

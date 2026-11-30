@@ -226,13 +226,14 @@ def generate_benchmark_chart(summaries: list[dict]):
 
 def main():
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    port = int(os.getenv("RATEFORTRESS_LOADTEST_PORT", "8000"))
     summaries = []
 
     # 1. Day 46: 10 Users Sanity Run (in-memory)
-    proc = start_server(backend="memory")
+    proc = start_server(backend="memory", port=port)
     try:
         run_locust_test(
-            users=10, spawn_rate=2, run_time="10s", csv_prefix="results_10users"
+            users=10, spawn_rate=2, run_time="10s", csv_prefix="results_10users", port=port
         )
         s = parse_csv_summary("results_10users")
         if s:
@@ -241,10 +242,10 @@ def main():
         stop_server(proc)
 
     # 2. Day 47: 100 Users Baseline Run (in-memory)
-    proc = start_server(backend="memory")
+    proc = start_server(backend="memory", port=port)
     try:
         run_locust_test(
-            users=100, spawn_rate=10, run_time="15s", csv_prefix="results_100users"
+            users=100, spawn_rate=10, run_time="15s", csv_prefix="results_100users", port=port
         )
         s = parse_csv_summary("results_100users")
         if s:
@@ -253,10 +254,10 @@ def main():
         stop_server(proc)
 
     # 3. Day 48: 500 Users with Synchronous Redis (Event-Loop Blocking)
-    proc = start_server(backend="redis_sync")
+    proc = start_server(backend="redis_sync", port=port)
     try:
         run_locust_test(
-            users=500, spawn_rate=50, run_time="15s", csv_prefix="results_500users_sync"
+            users=500, spawn_rate=50, run_time="15s", csv_prefix="results_500users_sync", port=port
         )
         s = parse_csv_summary("results_500users_sync")
         if s:
@@ -265,13 +266,14 @@ def main():
         stop_server(proc)
 
     # 4. Day 48: 500 Users with Asynchronous Redis (Non-blocking Event Loop)
-    proc = start_server(backend="redis_async")
+    proc = start_server(backend="redis_async", port=port)
     try:
         run_locust_test(
             users=500,
             spawn_rate=50,
             run_time="15s",
             csv_prefix="results_500users_async",
+            port=port,
         )
         s = parse_csv_summary("results_500users_async")
         if s:
@@ -280,10 +282,10 @@ def main():
         stop_server(proc)
 
     # 5. Day 49: 1000 Users Scale Test (Async Redis)
-    proc = start_server(backend="redis_async")
+    proc = start_server(backend="redis_async", port=port)
     try:
         run_locust_test(
-            users=1000, spawn_rate=100, run_time="15s", csv_prefix="results_1000users"
+            users=1000, spawn_rate=100, run_time="15s", csv_prefix="results_1000users", port=port
         )
         s = parse_csv_summary("results_1000users")
         if s:
@@ -292,10 +294,10 @@ def main():
         stop_server(proc)
 
     # 6. Day 49: Stress Test / Capacity Ceiling (1500 users)
-    proc = start_server(backend="redis_async")
+    proc = start_server(backend="redis_async", port=port)
     try:
         run_locust_test(
-            users=1500, spawn_rate=250, run_time="15s", csv_prefix="results_stress"
+            users=1500, spawn_rate=250, run_time="15s", csv_prefix="results_stress", port=port
         )
         s = parse_csv_summary("results_stress")
         if s:

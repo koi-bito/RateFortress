@@ -53,9 +53,15 @@ def benchmark_algo(algo, name: str, num_requests: int = 10_000, num_users: int =
 
 
 def main():
-    os.environ["USE_FAKE_REDIS"] = "true"
+    os.environ.setdefault("USE_FAKE_REDIS", "true")
     redis_client = get_redis_client(db=2)
     redis_client.flushdb()
+    backend_desc = (
+        "FakeRedis (in-process)"
+        if "FakeRedis" in type(redis_client).__name__
+        else f"Live Redis ({os.getenv('REDIS_HOST', 'localhost')}:{os.getenv('REDIS_PORT', '6379')}/db2)"
+    )
+    print(f"Redis backend: {backend_desc}")
 
     # Fixed Window
     py_fixed = FixedWindowCounter(limit=50, window_seconds=10)
