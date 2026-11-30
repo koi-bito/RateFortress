@@ -1,6 +1,7 @@
 """Tests for FastAPI application and RateLimitMiddleware."""
 
 import os
+import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -59,8 +60,11 @@ def test_paid_api_key_multiplier(client):
     assert free_resp.headers["X-RateLimit-Tier"] == "free"
     assert int(free_resp.headers["X-RateLimit-Limit"]) == 5
 
-    # Paid user can execute 10 requests without being blocked
-    for _ in range(10):
+    # Paid user can execute 10 requests without being blocked.
+    # Alternate brief delays keep timing jitter > BehavioralShield's CV=0.05 bot threshold on fast CI runners.
+    for idx in range(10):
+        if idx % 2 == 0:
+            time.sleep(0.03)
         resp = client.get("/api/expensive-endpoint", headers=paid_headers)
         assert resp.status_code == 200
         assert resp.headers["X-RateLimit-Tier"] == "paid"
