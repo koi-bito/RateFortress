@@ -1,13 +1,13 @@
 ---
-title: "Which Rate Limiting Algorithm Should You Actually Use? Empirical Python & FakeRedis Benchmarks"
+title: "Which Rate Limiting Algorithm Should You Actually Use? Empirical Python & Live Redis 7.2 Benchmarks"
 published: true
-description: "Empirical benchmarks comparing Fixed Window, Sliding Window Log, Sliding Window Counter, Token Bucket, Leaky Bucket, and GCRA in Python 3.13 and FakeRedis."
+description: "Empirical benchmarks comparing Fixed Window, Sliding Window Log, Sliding Window Counter, Token Bucket, Leaky Bucket, and GCRA in Python 3.13 and live Redis 7.2.17."
 tags: python, architecture, redis, performance
 series: "Distributed Systems from First Principles"
 canonical_url: "https://koi-bito.github.io/posts/rate-limiting-algorithms-benchmark"
 ---
 
-# Which Rate Limiting Algorithm Should You Actually Use? Empirical Python & FakeRedis Benchmarks
+# Which Rate Limiting Algorithm Should You Actually Use? Empirical Python & Live Redis 7.2 Benchmarks
 
 Every backend engineer eventually implements rate limiting. Most start with a simple Redis GET and INCR.
 
@@ -54,17 +54,17 @@ In memory, every algorithm runs in microseconds. However, in-memory state cannot
 
 ## 2. Distributed Redis: Why Lua Scripting Matters
 
-Measured on **2026-12-01** (`Windows-11-10.0.26300-SP0 AMD64`, `Python 3.13.13`, in-process **FakeRedis** `USE_FAKE_REDIS=true` via `benchmarks/run_redis_benchmark.py`; live external Redis 7 container throughput: **NOT VERIFIED**):
-- Redis Fixed Window (`INCR`/`EXPIRE`): `14,389 req/s` (`0.6950s`)
-- Redis Sliding Window Counter (Lua): `7,329 req/s` (`1.3645s`)
-- Redis GCRA (Lua): `7,202 req/s` (`1.3884s`)
-- Redis Token Bucket (Lua): `6,621 req/s` (`1.5103s`)
-- Redis Leaky Bucket (Lua): `6,200 req/s` (`1.6129s`)
-- Redis Sliding Window Log (Lua): `5,956 req/s` (`1.6789s`)
+Measured on **2026-12-01** (`Windows-11-10.0.26300-SP0 AMD64`, `Python 3.13.13`, `Docker Desktop 29.9.3`, **live Redis `7.2.17` via Docker Compose** over the Linux Docker bridge `redis:6379` with `USE_FAKE_REDIS=false` via `benchmarks/run_redis_benchmark.py`; secondary FakeRedis baseline in parentheses):
+- Redis Sliding Window Counter (Lua): `4,729 req/s` (`2.1147s`; FakeRedis `7,329 req/s`)
+- Redis Fixed Window (`INCR`/`EXPIRE`): `4,664 req/s` (`2.1442s`; FakeRedis `14,389 req/s`)
+- Redis GCRA (Lua): `4,640 req/s` (`2.1552s`; FakeRedis `7,202 req/s`)
+- Redis Leaky Bucket (Lua): `4,634 req/s` (`2.1578s`; FakeRedis `6,200 req/s`)
+- Redis Token Bucket (Lua): `4,556 req/s` (`2.1951s`; FakeRedis `6,621 req/s`)
+- Redis Sliding Window Log (Lua): `4,331 req/s` (`2.3091s`; FakeRedis `5,956 req/s`)
 
-### The 50-Thread Race Condition Test (2026-12-01, FakeRedis)
-When 50 concurrent threads synchronized on `threading.Barrier(50)` simultaneously claimed quota against a limit of 10:
-- Non-atomic Redis `GET` then `INCR` (with 1ms yield): Admitted 50 requests, blocked 0 (400% leak).
+### The 50-Thread Race Condition Test (2026-12-01, Live Redis 7.2.17)
+When 50 concurrent threads synchronized on `threading.Barrier(50)` simultaneously claimed quota against a limit of 10 on live Redis (`127.0.0.1:6379/db3`):
+- Non-atomic Redis `GET` then `INCR`: Admitted 22 requests, blocked 28 (120% over-admission leak; FakeRedis with 1ms yield: 50 allowed).
 - Atomic Lua scripts (`EVALSHA`): Admitted exactly 10 requests and blocked 40 (0% leak).
 
 Because Redis processes Lua scripts atomically within its single execution loop, token checks, refills, and decrements occur in an isolated step.
@@ -73,7 +73,9 @@ Because Redis processes Lua scripts atomically within its single execution loop,
 
 ## 3. The Async Win: Preventing Event-Loop Starvation
 
-Direct 500-user sync-vs-async Locust comparison against live external Redis 7: **NOT VERIFIED** in this environment (under in-process FakeRedis, `500users_sync` reached `709.0 req/s` vs `500users_async` `711.0 req/s`, both `130.0 ms` p50).
+Direct 500-user Locust comparison against **live Redis `7.2.17` via Docker Compose** (`loadtests/run_load_tests.py`, 2026-12-01):
+- `500users_sync`: `270.2 req/s`, `330.0 ms` p50, `2,000.0 ms` p95, `5.2%` fail (`196` `status 0` stalls)
+- `500users_async`: `447.6 req/s` (**+65.7% throughput**), `230.0 ms` p50, `930.0 ms` p95, `26.7%` fail (`1,681` intentional `HTTP 503` shedding responses, `0` socket drops)
 
 Using `redis.asyncio` prevents synchronous Redis socket I/O from blocking Uvicorn's async event loop thread under concurrent load.
 

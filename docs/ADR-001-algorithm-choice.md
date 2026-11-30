@@ -44,17 +44,17 @@ Leaky Bucket processes requests at a constant leak rate. I decided against it as
 
 ## 4. Benchmark Results
 
-Measured on **2026-12-01** (`Windows-11-10.0.26300-SP0 AMD64`, `Python 3.13.13`, in-process **FakeRedis** via `benchmarks/run_benchmark.py` and `benchmarks/run_redis_benchmark.py`; live external Redis 7 container throughput and exact Redis byte-per-key measurements were **NOT RE-VERIFIED** in this environment):
+Measured on **2026-12-01** (`Windows-11-10.0.26300-SP0 AMD64`, `Python 3.13.13`, `Docker Desktop 29.9.3`, **live Redis `7.2.17` via Docker Compose** over the Linux Docker bridge `redis:6379` via `benchmarks/run_benchmark.py` and `benchmarks/run_redis_benchmark.py`; per-key byte sizing remains theoretical — **NOT VERIFIED** via Redis `MEMORY USAGE`):
 
-| Algorithm | Local Python Throughput | FakeRedis Throughput | Memory / Key | Exactness | Bursts Allowed? |
+| Algorithm | Local Python Throughput | Live Redis Throughput (Bridge / Host) | Memory / Key | Exactness | Bursts Allowed? |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **GCRA** | **1,580,128 req/s** | **7,202 req/s** | ~124 B (est., NOT VERIFIED) | Exact | Yes (Bounded) |
-| **Token Bucket** | **648,189 req/s** | **6,621 req/s** | ~144 B (est., NOT VERIFIED) | Exact | Yes (Bounded) |
-| **Sliding Window Counter** | 791,027 req/s | 7,329 req/s | ~150 B (est., NOT VERIFIED) | Approx (±5%) | Yes (Smoothed) |
-| **Fixed Window** | 1,249,297 req/s | 14,389 req/s | ~112 B (est., NOT VERIFIED) | Exact | Flawed ($2\times$) |
-| **Sliding Window Log** | 1,316,829 req/s | 5,956 req/s | ~7,300 B (est., NOT VERIFIED) | Exact | Strict |
+| **GCRA** | **1,580,128 req/s** | **4,640 req/s** (`1,418` host) | ~124 B (est., NOT VERIFIED) | Exact | Yes (Bounded) |
+| **Token Bucket** | **648,189 req/s** | **4,556 req/s** (`1,384` host) | ~144 B (est., NOT VERIFIED) | Exact | Yes (Bounded) |
+| **Sliding Window Counter** | 791,027 req/s | **4,729 req/s** (`1,417` host) | ~150 B (est., NOT VERIFIED) | Approx (±5%) | Yes (Smoothed) |
+| **Fixed Window** | 1,249,297 req/s | **4,664 req/s** (`1,366` host) | ~112 B (est., NOT VERIFIED) | Exact | Flawed ($2\times$) |
+| **Sliding Window Log** | 1,316,829 req/s | **4,331 req/s** (`1,315` host) | ~7,300 B (est., NOT VERIFIED) | Exact | Strict |
 
-GCRA achieved slightly higher throughput because it updates only a single timestamp (the theoretical arrival time) instead of refilling and decrementing token counts. Token Bucket offers better developer usability, since remaining tokens directly map to the X-RateLimit-Remaining header.
+GCRA executes slightly faster than Token Bucket (`4,640` vs `4,556 req/s` in live Redis; `1,580,128` vs `648,189 req/s` in local Python) because it updates only a single timestamp (the theoretical arrival time) instead of refilling and decrementing token counts. Token Bucket remains the default for developer usability, since remaining tokens directly map to the `X-RateLimit-Remaining` header. *(Secondary FakeRedis baseline: GCRA `7,202`, SWC `7,329`, Fixed `14,389`, Token `6,621`, Leaky `6,200`, SWL `5,956 req/s`.)*
 
 ---
 

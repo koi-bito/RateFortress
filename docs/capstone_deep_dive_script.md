@@ -29,7 +29,7 @@ I built RateFortress to implement six algorithms in Python and Redis, back them 
 
 ## 6:00 to 9:00: Concurrency & Atomic Lua Scripts
 
-On Day 42, I tested 50 concurrent threads against a limit of 10. When using non-atomic `GET` then `INCR` checks (re-verified on 2026-12-01 with FakeRedis, Python 3.13.13), 50 requests slipped through because threads checked the counter before other threads incremented it.
+On Day 42, I tested 50 concurrent threads against a limit of 10. When using non-atomic `GET` then `INCR` checks (re-verified on 2026-12-01 against **live Redis `7.2.17` via Docker Compose**, Python 3.13.13), 22 requests slipped through (`120%` over-admission; `50` in FakeRedis with 1ms yield) because threads checked the counter before other threads incremented it.
 
 To fix this, I moved the check and mutation logic into Redis Lua scripts. Redis runs Lua scripts atomically on its single execution thread, so check-and-increment operations execute in a single step with 0% over-admission.
 
@@ -39,7 +39,7 @@ All scripts operate strictly on a single key (`KEYS[1]`) so they run cleanly on 
 
 ## 9:00 to 12:00: Event Loop Architecture & Async Redis
 
-During load testing, synchronous Redis socket reads block Uvicorn's event loop under concurrency (the direct 500-user sync-vs-async latency delta from `run_load_tests.py` is **NOT RE-VERIFIED** in this environment).
+During load testing against **live Redis `7.2.17` via Docker Compose** (`loadtests/run_load_tests.py`, 500 users, 2026-12-01), synchronous Redis socket reads blocked Uvicorn's event loop (`270.2 req/s`, `330.0 ms` p50, `196` `status 0` drops) compared to `redis_async` (`447.6 req/s`, `230.0 ms` p50, `0` socket drops).
 
 Migrating the middleware and storage calls to `redis.asyncio` ensures the event loop can process other requests while awaiting Redis responses.
 

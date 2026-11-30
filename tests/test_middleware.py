@@ -1,13 +1,23 @@
 """Tests for FastAPI application and RateLimitMiddleware."""
 
+import os
+
+import pytest
 from fastapi.testclient import TestClient
 
-from ratefortress.api.main import app
+from ratefortress.api.main import create_app
+from ratefortress.storage.redis_client import get_redis_client
 
-client = TestClient(app)
+
+@pytest.fixture(scope="module")
+def client():
+    if os.getenv("USE_FAKE_REDIS", "").lower() in ("0", "false", "no"):
+        get_redis_client(db=0, fallback_to_fake=False).flushdb()
+    with TestClient(create_app()) as tc:
+        yield tc
 
 
-def test_root_and_headers_present():
+def test_root_and_headers_present(client):
     response = client.get("/")
     assert response.status_code == 200
     assert response.json()["service"] == "RateFortress"
@@ -20,7 +30,7 @@ def test_root_and_headers_present():
     assert response.headers["X-RateLimit-Tier"] == "anonymous"
 
 
-def test_endpoint_rate_limiting_triggers_429():
+def test_endpoint_rate_limiting_triggers_429(client):
     # /api/expensive-endpoint has limit=5
     # Anonymous client: 5 requests allowed, 6th must receive HTTP 429
     headers = {"X-Forwarded-For": "192.168.1.100"}
@@ -37,7 +47,7 @@ def test_endpoint_rate_limiting_triggers_429():
     assert blocked_resp.json()["error"] == "rate limit exceeded"
 
 
-def test_paid_api_key_multiplier():
+def test_paid_api_key_multiplier(client):
     # Free tier key has 1x multiplier (5 requests for expensive endpoint)
     # Paid tier key has 10x multiplier (50 requests for expensive endpoint)
     free_headers = {"X-API-Key": "key_free_abc"}
@@ -57,7 +67,7 @@ def test_paid_api_key_multiplier():
         assert int(resp.headers["X-RateLimit-Limit"]) == 50  # 5 * 10
 
 
-def test_endpoints_enforce_independently():
+def test_endpoints_enforce_independently(client):
     headers = {"X-Forwarded-For": "10.0.0.99"}
 
     # Exceed limit on expensive endpoint (limit=5)

@@ -1,13 +1,15 @@
 """Tests for Dockerization, Cloud Deployment, and Smoke Testing Harness."""
 
 import json
+import os
 from pathlib import Path
 from unittest import mock
 
 import yaml
 from starlette.testclient import TestClient
 
-from ratefortress.api.main import app
+from ratefortress.api.main import create_app
+from ratefortress.storage.redis_client import get_redis_client
 from scripts.smoke_test_deployment import run_smoke_tests
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -113,21 +115,23 @@ def test_cloud_deployment_guide_completeness():
 
 def test_smoke_test_script_with_testclient():
     """Check smoke test logic succeeds when run against the active application."""
-    client = TestClient(app)
+    if os.getenv("USE_FAKE_REDIS", "").lower() in ("0", "false", "no"):
+        get_redis_client(db=0, fallback_to_fake=False).flushdb()
 
-    # Mock make_request using the starlette TestClient
-    def mock_make_request(url, headers=None, timeout=10.0):
-        # Extract relative path from url
-        if "http://localhost:8000" in url:
-            path = url.replace("http://localhost:8000", "")
-        else:
-            path = "/" + url.split("/", 3)[-1] if "/" in url else "/"
+    with TestClient(create_app()) as client:
+        # Mock make_request using the starlette TestClient
+        def mock_make_request(url, headers=None, timeout=10.0):
+            # Extract relative path from url
+            if "http://localhost:8000" in url:
+                path = url.replace("http://localhost:8000", "")
+            else:
+                path = "/" + url.split("/", 3)[-1] if "/" in url else "/"
 
-        resp = client.get(path, headers=headers or {})
-        resp_headers = {k.lower(): v for k, v in resp.headers.items()}
-        return resp.status_code, resp_headers, resp.text
+            resp = client.get(path, headers=headers or {})
+            resp_headers = {k.lower(): v for k, v in resp.headers.items()}
+            return resp.status_code, resp_headers, resp.text
 
-    with mock.patch("scripts.smoke_test_deployment.make_request", side_effect=mock_make_request):
-        success = run_smoke_tests("http://localhost:8000")
-        assert success is True
+        with mock.patch("scripts.smoke_test_deployment.make_request", side_effect=mock_make_request):
+            success = run_smoke_tests("http://localhost:8000")
+            assert success is True
 

@@ -2,7 +2,7 @@
 
 I put together these theoretical capacity planning calculations to model what it takes to scale RateFortress to 1,000,000 requests per second across a global gateway.
 
-> **Verification Note (2026-12-01, `Windows-11-10.0.26300-SP0 AMD64`, `Python 3.13.13`, `FakeRedis`):** The per-key byte figures (`124 B`–`7,300 B`), 1M req/s target, 50,000 Lua ops/s per Redis 7 shard, and 8,000–12,000 async req/s per worker assumptions below are **theoretical planning estimates (NOT VERIFIED against a live Redis 7 cluster)**. For locally measured single-process throughput (`5,956`–`14,389 req/s` in FakeRedis; `648,189`–`1,580,128 req/s` pure Python), see [BENCHMARKS.md](../BENCHMARKS.md).
+> **Verification Note (2026-12-01, `Windows-11-10.0.26300-SP0 AMD64`, `Python 3.13.13`, Docker Desktop `29.9.3`, Live Redis `7.2.17`):** The per-key byte figures (`124 B`–`7,300 B`), 1M req/s target, 50,000 Lua ops/s per Redis 7 shard, and 8,000–12,000 async req/s per worker assumptions below are **theoretical capacity planning estimates (NOT VERIFIED on a multi-node Redis 7 cluster)**. For measured single-instance throughput against live Redis `7.2.17` via Docker Compose (`4,331`–`4,729 req/s` container bridge; `5,956`–`14,389 req/s` in FakeRedis; `648,189`–`1,580,128 req/s` pure Python), see [BENCHMARKS.md](../BENCHMARKS.md).
 
 ---
 

@@ -31,20 +31,20 @@ I built RateFortress to understand how rate limiting works at the systems level,
 
 ## 📊 Empirical Benchmarks & Performance Matrix
 
-Measured on **2026-12-01** on `Windows-11-10.0.26300-SP0 (AMD64)`, `Python 3.13.13`, using in-process **FakeRedis** (`USE_FAKE_REDIS=true`) via `benchmarks/run_redis_benchmark.py` and a 50-thread `ThreadPoolExecutor` concurrency stress harness (limit = 10):
+Measured on **2026-12-01** on `Windows-11-10.0.26300-SP0 (AMD64)`, `Python 3.13.13`, `Docker Desktop 29.9.3`, against **live Redis `7.2.17` (`redis:7.2-alpine`) via Docker Compose** (`benchmarks/run_redis_benchmark.py` with `USE_FAKE_REDIS=false` over the Linux Docker bridge `redis:6379`, plus a 50-thread `ThreadPoolExecutor` concurrency stress harness against `127.0.0.1:6379`, limit = 10):
 
-> Note: Live external Redis 7 container throughput was **NOT RE-VERIFIED** in this environment (Docker daemon unavailable).
+> Note: From the Windows host across Docker Desktop's WSL2 TCP port-forwarding (`127.0.0.1:6379`), sequential 10,000-request throughput measured `1,315`–`1,418 req/s`; inside the container bridge (`ratefortress-app` $\to$ `redis:6379`) it measured `4,331`–`4,729 req/s` (`~0.21 ms` RTT, still higher than in-process FakeRedis's `5,956`–`14,389 req/s` because FakeRedis has zero kernel TCP syscall or AOF persistence overhead). See [BENCHMARKS.md](BENCHMARKS.md) for both datasets.
 
-| Algorithm Implementation | Storage Backend | Atomicity Model | Throughput (req/s) | 50-Thread Concurrent Stress (Limit=10) | Over-Admission Leak? | Memory Footprint (Per User) |
+| Algorithm Implementation | Storage Backend | Atomicity Model | Throughput (Live Redis Bridge) | 50-Thread Concurrent Stress (Limit=10) | Over-Admission Leak? | Memory Footprint (Per User) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Fixed Window Counter | FakeRedis (`INCR` + `EXPIRE`) | Redis Atomic `INCR` | 14,389 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (1 counter) |
-| Sliding Window Counter | FakeRedis Key-Value | Atomic Lua Script | 7,329 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (2 counters) |
-| GCRA (Cell Rate) | FakeRedis String | Atomic Lua Script | 7,202 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (single TAT value) |
-| Token Bucket | FakeRedis Hash (`HMGET`/`HSET`) | Atomic Lua Script | 6,621 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (tokens + time) |
-| Leaky Bucket | FakeRedis Hash (`HMGET`/`HSET`) | Atomic Lua Script | 6,200 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (queue depth) |
-| Sliding Window Log | FakeRedis Sorted Set (`ZSET`) | Atomic Lua Script | 5,956 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(N) (timestamps) |
+| Sliding Window Counter | Live Redis 7.2 Key-Value | Atomic Lua Script | 4,729 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (2 counters) |
+| Fixed Window Counter | Live Redis 7.2 (`INCR` + `EXPIRE`) | Redis Atomic `INCR` | 4,664 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (1 counter) |
+| GCRA (Cell Rate) | Live Redis 7.2 String | Atomic Lua Script | 4,640 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (single TAT value) |
+| Leaky Bucket | Live Redis 7.2 Hash (`HMGET`/`HSET`) | Atomic Lua Script | 4,634 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (queue depth) |
+| Token Bucket | Live Redis 7.2 Hash (`HMGET`/`HSET`) | Atomic Lua Script | 4,556 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (tokens + time) |
+| Sliding Window Log | Live Redis 7.2 Sorted Set (`ZSET`) | Atomic Lua Script | 4,331 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(N) (timestamps) |
 
-Full benchmark and load test results (including any unverified items) are in [BENCHMARKS.md](BENCHMARKS.md).
+Full benchmark and load test results (live Redis via Docker Compose + secondary FakeRedis baseline) are in [BENCHMARKS.md](BENCHMARKS.md).
 
 ---
 
@@ -81,7 +81,7 @@ ratefortress/
 ## 🚦 Status & Milestones
 
 - Current Status: Complete — Days 1 to 143.
-- Test Suite Status: 218 automated tests passing (`pytest -q --tb=short` on 2026-12-01, Python 3.13.13, `USE_FAKE_REDIS=true`).
+- Test Suite Status: 218 automated tests passing (`pytest -v --tb=short` on 2026-12-01, Python 3.13.13, live Redis `7.2.17` via Docker Compose with `USE_FAKE_REDIS=false`).
 
 ---
 

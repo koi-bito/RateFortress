@@ -7,7 +7,7 @@ export const options = {
 };
 
 export default function () {
-  const res = http.get("http://127.0.0.1:8000/api/test", {
+  const res = http.get("http://127.0.0.1:8001/api/test", {
     headers: { "X-API-Key": "key_paid_xyz" },
   });
   check(res, {

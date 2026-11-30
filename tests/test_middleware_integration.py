@@ -1,15 +1,24 @@
 """integration tests for FastAPI RateLimitMiddleware."""
 
+import os
 from unittest.mock import patch
 
+import pytest
 from fastapi.testclient import TestClient
 
-from ratefortress.api.main import app
+from ratefortress.api.main import create_app
+from ratefortress.storage.redis_client import get_redis_client
 
-client = TestClient(app)
+
+@pytest.fixture(scope="module")
+def client():
+    if os.getenv("USE_FAKE_REDIS", "").lower() in ("0", "false", "no"):
+        get_redis_client(db=0, fallback_to_fake=False).flushdb()
+    with TestClient(create_app()) as tc:
+        yield tc
 
 
-def test_default_route_and_headers():
+def test_default_route_and_headers(client):
     response = client.get("/")
     assert response.status_code == 200
     assert response.json()["service"] == "RateFortress"
@@ -19,7 +28,7 @@ def test_default_route_and_headers():
     assert response.headers["X-RateLimit-Tier"] == "anonymous"
 
 
-def test_trie_prefix_inheritance_enforcement():
+def test_trie_prefix_inheritance_enforcement(client):
     # /api/expensive-endpoint has limit=5
     # Requests to /api/expensive-endpoint/details inherit this limit=5 from the parent prefix
     headers = {"X-Forwarded-For": "192.168.10.50"}
@@ -35,7 +44,7 @@ def test_trie_prefix_inheritance_enforcement():
     assert int(blocked_resp.headers["Retry-After"]) >= 1
 
 
-def test_enterprise_tier_50x_quota():
+def test_enterprise_tier_50x_quota(client):
     # Enterprise API key has 50x multiplier (50 * 5 = 250 requests for expensive endpoint)
     headers = {"X-API-Key": "key_enterprise_999"}
     resp = client.get("/api/expensive-endpoint", headers=headers)
@@ -45,14 +54,20 @@ def test_enterprise_tier_50x_quota():
     assert int(resp.headers["X-RateLimit-Limit"]) == 250
 
 
-def test_circuit_breaker_fail_open_on_limiter_crash():
+def test_circuit_breaker_fail_open_on_limiter_crash(client):
     """Check if the rate limiter throws an unexpected exception,."""
     headers = {"X-Forwarded-For": "172.16.0.1"}
 
     # Mock is_allowed to simulate a sudden storage crash / connection error
-    with patch(
-        "ratefortress.algorithms.sliding_window_log.SlidingWindowLog.is_allowed",
-        side_effect=RuntimeError("Storage connection lost"),
+    with (
+        patch(
+            "ratefortress.algorithms.sliding_window_log.SlidingWindowLog.is_allowed",
+            side_effect=RuntimeError("Storage connection lost"),
+        ),
+        patch(
+            "ratefortress.algorithms.async_redis_sliding_window_log.AsyncRedisSlidingWindowLog.is_allowed",
+            side_effect=RuntimeError("Storage connection lost"),
+        ),
     ):
         resp = client.get("/api/expensive-endpoint", headers=headers)
         # Should gracefully fail open and complete the request
@@ -137,7 +152,7 @@ def test_two_endpoints_same_algorithm_independent_state(redis_client):
     )
 
 
-def test_retry_after_absent_on_200_and_present_on_429():
+def test_retry_after_absent_on_200_and_present_on_429(client):
     """Bug 7 verification: Retry-After header must ONLY appear on 429 responses,."""
     headers = {"X-Forwarded-For": "198.51.100.77"}
 

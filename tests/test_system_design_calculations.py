@@ -61,5 +61,5 @@ def test_adr_contains_empirical_benchmark_evidence():
 
     assert "1,580,128" in text  # GCRA Python throughput
     assert "648,189" in text  # Token Bucket Python throughput
-    assert "7,202" in text  # GCRA FakeRedis throughput
+    assert "4,640" in text  # GCRA live Redis throughput (Docker Compose)
     assert "**Status:** Accepted" in text

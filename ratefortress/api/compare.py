@@ -106,7 +106,7 @@ TRADEOFFS_CATALOG: dict[str, dict[str, str]] = {
     "fixed_window": {
         "accuracy": "Suffers from window boundary burst (up to 2x nominal limit allowed across boundary transitions).",
         "memory": "O(1) per user. Requires only a single counter integer and current epoch timestamp in memory/Redis.",
-        "performance": "Fastest execution. Measured 1,249,297 req/s in pure Python and 14,389 req/s in FakeRedis (2026-12-01, Python 3.13.13).",
+        "performance": "Fast in-memory and live Redis execution. Measured 1,249,297 req/s in pure Python and 4,664 req/s against live Redis 7.2.17 via Docker Compose (14,389 req/s in FakeRedis; 2026-12-01, Python 3.13.13).",
         "fairness": "Variable. Favors clients that align requests with window reset edges, producing unfair downstream bursts.",
         "strength": "Minimal computational and memory overhead across high scale.",
         "weakness": "Traffic spikes up to 200% quota at reset boundaries.",
@@ -115,7 +115,7 @@ TRADEOFFS_CATALOG: dict[str, dict[str, str]] = {
     "sliding_window_log": {
         "accuracy": "100% mathematically exact rolling window. Prevents any boundary burst or rate leakage.",
         "memory": "O(N) per user, where N is request count. Memory scales linearly with traffic, risking high Redis RAM costs.",
-        "performance": "Lowest distributed throughput. Measured 1,316,829 req/s in pure Python and 5,956 req/s in FakeRedis Lua (2026-12-01, Python 3.13.13).",
+        "performance": "Lowest distributed throughput. Measured 1,316,829 req/s in pure Python and 4,331 req/s against live Redis 7.2.17 Lua (5,956 req/s FakeRedis; 2026-12-01, Python 3.13.13).",
         "fairness": "Strictly uniform. Every request is evaluated against the continuous rolling window interval [now - W, now].",
         "strength": "Absolute precision with zero rate limit evasion.",
         "weakness": "High memory consumption under heavy traffic.",
@@ -124,7 +124,7 @@ TRADEOFFS_CATALOG: dict[str, dict[str, str]] = {
     "sliding_window_counter": {
         "accuracy": "Approximates sliding window using rolling weighted average between previous and current window.",
         "memory": "O(1) per user. Stores only two integer counters (current window and previous window).",
-        "performance": "Fast atomic Lua execution. Measured 791,027 req/s in pure Python and 7,329 req/s in FakeRedis Lua (2026-12-01, Python 3.13.13).",
+        "performance": "Fast atomic Lua execution. Measured 791,027 req/s in pure Python and 4,729 req/s against live Redis 7.2.17 Lua (7,329 req/s FakeRedis; 2026-12-01, Python 3.13.13).",
         "fairness": "Smooth and balanced. Eliminates fixed window boundary cliffs without storing individual timestamps.",
         "strength": "Production sweet spot balancing sliding accuracy with constant O(1) memory footprint.",
         "weakness": "Slight statistical approximation bias under extreme non-uniform traffic bursts within a window.",
@@ -133,7 +133,7 @@ TRADEOFFS_CATALOG: dict[str, dict[str, str]] = {
     "token_bucket": {
         "accuracy": "Accurate sustained rate enforcement. Allows controlled burstiness up to capacity B while enforcing refill rate R.",
         "memory": "O(1) per user. Stores token balance float and last refill timestamp float.",
-        "performance": "O(1) refill calculation. Measured 648,189 req/s in pure Python and 6,621 req/s in FakeRedis Lua (2026-12-01, Python 3.13.13).",
+        "performance": "O(1) refill calculation. Measured 648,189 req/s in pure Python and 4,556 req/s against live Redis 7.2.17 Lua (6,621 req/s FakeRedis; 2026-12-01, Python 3.13.13).",
         "fairness": "Favors bursty clients when idle credit builds; under skewed load in /compare (2026-12-01), steady clients saw 76.0% vs 46.0% for bursty clients.",
         "strength": "Supports natural client burstiness without blocking.",
         "weakness": "Bursts may shock downstream database connections or microservices if bucket capacity is configured too high.",
@@ -142,7 +142,7 @@ TRADEOFFS_CATALOG: dict[str, dict[str, str]] = {
     "leaky_bucket": {
         "accuracy": "Strict traffic shaping. Enforces a smooth, constant outflow rate; drops all requests exceeding buffer capacity.",
         "memory": "O(1) per user with virtual leak math (or O(B) with physical request queue).",
-        "performance": "Constant-time leak calculation. Measured 857,846 req/s in pure Python and 6,200 req/s in FakeRedis Lua (2026-12-01, Python 3.13.13).",
+        "performance": "Constant-time leak calculation. Measured 857,846 req/s in pure Python and 4,634 req/s against live Redis 7.2.17 Lua (6,200 req/s FakeRedis; 2026-12-01, Python 3.13.13).",
         "fairness": "Enforces steady pacing; under skewed load in /compare (2026-12-01), steady clients saw 76.0% vs 46.0% for bursty clients.",
         "strength": "Guarantees perfectly smooth downstream outflow rate and protects fragile services.",
         "weakness": "Zero burst tolerance; legitimately bursty clients suffer high rejection rates.",
@@ -151,7 +151,7 @@ TRADEOFFS_CATALOG: dict[str, dict[str, str]] = {
     "gcra": {
         "accuracy": "Exact virtual cell scheduling. Uses Theoretical Arrival Time (TAT) to enforce limits with zero mathematical boundary drift.",
         "memory": "O(1) strictly minimal (single float TAT timestamp per user).",
-        "performance": "Measured 1,580,128 req/s in pure Python and 7,202 req/s in FakeRedis Lua (2026-12-01, Python 3.13.13).",
+        "performance": "Measured 1,580,128 req/s in pure Python and 4,640 req/s against live Redis 7.2.17 Lua (7,202 req/s FakeRedis; 2026-12-01, Python 3.13.13).",
         "fairness": "Similar to Token Bucket: permits controlled bursts up to burst tolerance tau, while steady clients pass cleanly.",
         "strength": "Single-key state without float token decay math.",
         "weakness": "Non-trivial conceptual model compared to simple counters.",

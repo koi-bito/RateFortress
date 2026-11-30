@@ -6,6 +6,7 @@ import pytest
 
 from ratefortress.storage.redis_client import get_redis_client
 
+
 def _live_redis_requested() -> bool:
     return bool(os.getenv("TARGET_LIVE_REDIS")) or os.getenv(
         "USE_FAKE_REDIS", ""

@@ -14,6 +14,7 @@ from ratefortress.algorithms.redis_leaky_bucket import RedisLeakyBucket
 from ratefortress.algorithms.redis_sliding_window_counter import RedisSlidingWindowCounter
 from ratefortress.algorithms.redis_sliding_window_log import RedisSlidingWindowLog
 from ratefortress.algorithms.redis_token_bucket import RedisTokenBucket
+from ratefortress.storage.async_redis_client import get_async_redis_client
 from ratefortress.storage.redis_client import get_shared_fake_server
 
 
@@ -126,29 +127,30 @@ async def test_concurrent_async_sliding_window_counter_atomicity():
 @pytest.mark.asyncio
 async def test_sync_and_async_sliding_window_counter_share_state(redis_client):
     """Check sync and async Sliding Window Counter use identical key prefixes and share state."""
-    server = get_shared_fake_server()
-    async_client = fake_aio.FakeRedis(server=server, db=1, decode_responses=True)
+    async_client = await get_async_redis_client(db=1, fallback_to_fake=False)
+    try:
+        limit = 6
+        user = "shared_swc_user"
+        sync_limiter = RedisSlidingWindowCounter(redis_client, limit=limit, window_seconds=60)
+        async_limiter = AsyncRedisSlidingWindowCounter(async_client, limit=limit, window_seconds=60)
 
-    limit = 6
-    user = "shared_swc_user"
-    sync_limiter = RedisSlidingWindowCounter(redis_client, limit=limit, window_seconds=60)
-    async_limiter = AsyncRedisSlidingWindowCounter(async_client, limit=limit, window_seconds=60)
+        # 1. Sync limiter allows 3 requests
+        for _ in range(3):
+            assert sync_limiter.is_allowed(user) is True
 
-    # 1. Sync limiter allows 3 requests
-    for i in range(3):
-        assert sync_limiter.is_allowed(user) is True
+        # 2. Async limiter observes remaining quota = 3
+        remaining = await async_limiter.remaining(user)
+        assert remaining == 3, f"Expected async limiter to see remaining=3, got {remaining}"
 
-    # 2. Async limiter observes remaining quota = 3
-    remaining = await async_limiter.remaining(user)
-    assert remaining == 3, f"Expected async limiter to see remaining=3, got {remaining}"
+        # 3. Async limiter consumes remaining 3 requests
+        for _ in range(3):
+            assert await async_limiter.is_allowed(user) is True
 
-    # 3. Async limiter consumes remaining 3 requests
-    for i in range(3):
-        assert await async_limiter.is_allowed(user) is True
-
-    # 4. 7th request blocked on BOTH sync and async
-    assert sync_limiter.is_allowed(user) is False
-    assert await async_limiter.is_allowed(user) is False
-    assert sync_limiter.remaining(user) == 0
-    assert await async_limiter.remaining(user) == 0
+        # 4. 7th request blocked on BOTH sync and async
+        assert sync_limiter.is_allowed(user) is False
+        assert await async_limiter.is_allowed(user) is False
+        assert sync_limiter.remaining(user) == 0
+        assert await async_limiter.remaining(user) == 0
+    finally:
+        await async_client.aclose()
 
