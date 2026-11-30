@@ -9,13 +9,13 @@ from typing import Any
 
 import grpc
 
-from src.algorithms.fixed_window import FixedWindowCounter
-from src.algorithms.gcra import GCRA
-from src.algorithms.leaky_bucket import LeakyBucket
-from src.algorithms.sliding_window_counter import SlidingWindowCounter
-from src.algorithms.sliding_window_log import SlidingWindowLog
-from src.algorithms.token_bucket import TokenBucket
-from src.grpc_service import ratefortress_pb2, ratefortress_pb2_grpc
+from ratefortress.algorithms.fixed_window import FixedWindowCounter
+from ratefortress.algorithms.gcra import GCRA
+from ratefortress.algorithms.leaky_bucket import LeakyBucket
+from ratefortress.algorithms.sliding_window_counter import SlidingWindowCounter
+from ratefortress.algorithms.sliding_window_log import SlidingWindowLog
+from ratefortress.algorithms.token_bucket import TokenBucket
+from ratefortress.grpc_service import ratefortress_pb2, ratefortress_pb2_grpc
 
 logger = logging.getLogger("ratefortress.grpc")
 

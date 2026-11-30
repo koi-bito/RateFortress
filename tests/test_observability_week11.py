@@ -7,9 +7,9 @@ from pathlib import Path
 import yaml
 from fastapi.testclient import TestClient
 
-from src.api.main import create_app
-from src.monitoring.logging_config import JSONLogFormatter
-from src.monitoring.tracing import in_memory_span_exporter
+from ratefortress.api.main import create_app
+from ratefortress.monitoring.logging_config import JSONLogFormatter
+from ratefortress.monitoring.tracing import in_memory_span_exporter
 
 
 def test_structured_json_logging_format():

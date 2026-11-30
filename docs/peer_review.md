@@ -15,7 +15,7 @@ These are my audit notes reviewing concurrency guarantees, resource lifecycles, 
 ## 2. Resource Management & Lifecycles
 
 - TTL coverage across Redis keys: tests/test_redis_ttl_strategy.py asserts that every key generated across all six algorithms has a positive TTL. Setting maxmemory-policy volatile-lru ensures expired keys drop under memory pressure.
-- Non-blocking socket I/O: Using redis.asyncio across the middleware dispatch path dropped median latency by 23.5% under 500 concurrent users with flat memory drift during soak runs.
+- Non-blocking socket I/O: Middleware uses `redis.asyncio` to avoid blocking the ASGI event loop; during the 2026-12-01 Week 9 `k6` 120-VU soak run with FakeRedis (`USE_FAKE_REDIS=true`), `423/423` checks passed (`0.0%` fail) while process-tree RSS grew from `85.34 MB` to `95.36 MB` (`loadtests/results/soak_test_memory_timeline.csv`). Direct 500-user sync-vs-async Locust latency delta: **NOT RE-VERIFIED**.
 - Connection cleanup: FastAPI lifespan handler closes Redis connection pools when receiving termination signals.
 
 ---

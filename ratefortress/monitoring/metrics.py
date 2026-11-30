@@ -73,6 +73,12 @@ ACTIVE_REQUESTS = Gauge(
     "Current number of active concurrent requests in flight",
 )
 
+# 6. Circuit Breaker State Gauge (0=closed, 1=open, 2=half_open)
+CIRCUIT_BREAKER_STATE = Gauge(
+    "ratefortress_circuit_breaker_state",
+    "Current CircuitBreaker state (0=closed, 1=open, 2=half_open)",
+)
+
 
 def get_metrics_payload() -> tuple[bytes, str]:
     multiproc_dir = os.getenv("PROMETHEUS_MULTIPROC_DIR")

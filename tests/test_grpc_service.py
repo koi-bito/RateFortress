@@ -3,8 +3,8 @@
 import grpc
 import pytest
 
-from src.grpc_service import ratefortress_pb2, ratefortress_pb2_grpc
-from src.grpc_service.service import create_grpc_server
+from ratefortress.grpc_service import ratefortress_pb2, ratefortress_pb2_grpc
+from ratefortress.grpc_service.service import create_grpc_server
 
 
 @pytest.fixture(scope="module")

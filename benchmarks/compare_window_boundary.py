@@ -17,8 +17,8 @@ from unittest import mock
 # Ensure workspace root is in sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.algorithms.fixed_window import FixedWindowCounter
-from src.algorithms.sliding_window_log import SlidingWindowLog
+from ratefortress.algorithms.fixed_window import FixedWindowCounter
+from ratefortress.algorithms.sliding_window_log import SlidingWindowLog
 
 
 def simulate_burst_scenario():

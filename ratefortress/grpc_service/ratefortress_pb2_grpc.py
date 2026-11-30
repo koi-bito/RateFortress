@@ -4,7 +4,7 @@ import grpc
 import warnings
 
 try:
-    from src.grpc_service import ratefortress_pb2 as ratefortress__pb2
+    from ratefortress.grpc_service import ratefortress_pb2 as ratefortress__pb2
 except ImportError:
     import ratefortress_pb2 as ratefortress__pb2
 

@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from src.algorithms.token_bucket import TokenBucket
+from ratefortress.algorithms.token_bucket import TokenBucket
 
 
 def test_burst_up_to_capacity():

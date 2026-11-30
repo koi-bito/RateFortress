@@ -31,18 +31,20 @@ I built RateFortress to understand how rate limiting works at the systems level,
 
 ## 📊 Empirical Benchmarks & Performance Matrix
 
-I benchmarked these implementations against a local Redis instance using benchmarks/run_redis_benchmark.py and a 50-thread concurrent test harness.
+Measured on **2026-12-01** on `Windows-11-10.0.26300-SP0 (AMD64)`, `Python 3.13.13`, using in-process **FakeRedis** (`USE_FAKE_REDIS=true`) via `benchmarks/run_redis_benchmark.py` and a 50-thread `ThreadPoolExecutor` concurrency stress harness (limit = 10):
+
+> Note: Live external Redis 7 container throughput was **NOT RE-VERIFIED** in this environment (Docker daemon unavailable).
 
 | Algorithm Implementation | Storage Backend | Atomicity Model | Throughput (req/s) | 50-Thread Concurrent Stress (Limit=10) | Over-Admission Leak? | Memory Footprint (Per User) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Fixed Window Counter | Redis (INCR + EXPIRE) | Redis Atomic INCR | 43,334 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (1 counter) |
-| Sliding Window Counter | Redis Key-Value (GET + INCR) | Atomic Lua Script | 7,213 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (2 counters) |
-| GCRA (Cell Rate) | Redis String (GET/SET) | Atomic Lua Script | 6,695 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (~32 bytes TAT) |
-| Token Bucket | Redis Hash (HMGET/HMSET) | Atomic Lua Script | 6,533 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (tokens + time) |
-| Leaky Bucket | Redis Hash (HMGET/HMSET) | Atomic Lua Script | 6,310 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (queue depth) |
-| Sliding Window Log | Redis Sorted Set (ZSET) | Atomic Lua Script | 5,858 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(N) (timestamps) |
+| Fixed Window Counter | FakeRedis (`INCR` + `EXPIRE`) | Redis Atomic `INCR` | 13,959 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (1 counter) |
+| Sliding Window Counter | FakeRedis Key-Value | Atomic Lua Script | 7,004 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (2 counters) |
+| GCRA (Cell Rate) | FakeRedis String | Atomic Lua Script | 6,943 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (single TAT value) |
+| Token Bucket | FakeRedis Hash (`HMGET`/`HSET`) | Atomic Lua Script | 6,335 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (tokens + time) |
+| Leaky Bucket | FakeRedis Hash (`HMGET`/`HSET`) | Atomic Lua Script | 6,046 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(1) (queue depth) |
+| Sliding Window Log | FakeRedis Sorted Set (`ZSET`) | Atomic Lua Script | 5,687 req/s | 10 Allowed / 40 Blocked | 0% (Zero) | O(N) (timestamps) |
 
-Full load test, spike, soak, and memory profiling results are in [BENCHMARKS.md](BENCHMARKS.md).
+Full benchmark and load test results (including any unverified items) are in [BENCHMARKS.md](BENCHMARKS.md).
 
 ---
 
@@ -50,7 +52,7 @@ Full load test, spike, soak, and memory profiling results are in [BENCHMARKS.md]
 
 ```
 ratefortress/
-├── src/
+├── ratefortress/
 │   ├── algorithms/     # Core algorithms (Fixed, Sliding Log, Sliding Counter, Token, Leaky, GCRA)
 │   ├── middleware/     # FastAPI middleware, EndpointTrie, CircuitBreaker, key management
 │   ├── api/            # Gateway routes, admin endpoints, and /compare engine
@@ -59,7 +61,7 @@ ratefortress/
 │   └── storage/        # Redis connection pools and atomic Lua scripts
 ├── proto/              # Protocol Buffers definitions
 ├── templates/          # HTML templates for comparison and admin dashboard
-├── tests/              # 211 automated tests covering algorithms, concurrency, and routes
+├── tests/              # 218 automated tests covering algorithms, concurrency, and routes
 ├── benchmarks/         # Benchmark scripts and boundary reproducers
 ├── loadtests/          # Locust and k6 load testing scripts
 ├── monitoring/         # Grafana dashboard provisioning, Prometheus, and Promtail configs
@@ -79,7 +81,7 @@ ratefortress/
 ## 🚦 Status & Milestones
 
 - Current Status: Complete — Days 1 to 143.
-- Test Suite Status: 211 automated tests passing.
+- Test Suite Status: 218 automated tests passing (`pytest -q --tb=short` on 2026-12-01, Python 3.13.13, `USE_FAKE_REDIS=true`).
 
 ---
 
@@ -111,7 +113,7 @@ source ratefortress_env/bin/activate  # Windows: ratefortress_env\Scripts\activa
 pip install -r requirements.txt
 ```
 
-### 3. Run Automated Test Suite (211 Tests)
+### 3. Run Automated Test Suite (218 Tests)
 
 ```bash
 pytest -v
@@ -121,7 +123,7 @@ pytest -v
 
 ```bash
 # Start gateway
-uvicorn src.api.main:app --port 8000
+uvicorn ratefortress.api.main:app --port 8000
 
 # JSON API
 curl "http://localhost:8000/compare?users=100&requests_per_user=50&window=10&pattern=skewed"

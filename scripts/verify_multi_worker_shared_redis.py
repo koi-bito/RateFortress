@@ -32,7 +32,7 @@ def run_verification():
 
     print("--> 2. Launching Uvicorn with --workers 2...", flush=True)
     python_exe = sys.executable
-    cmd = [python_exe, "-m", "uvicorn", "src.api.main:app", "--port", "8000", "--workers", "2"]
+    cmd = [python_exe, "-m", "uvicorn", "ratefortress.api.main:app", "--port", "8000", "--workers", "2"]
     proc = subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     # Wait for app readiness

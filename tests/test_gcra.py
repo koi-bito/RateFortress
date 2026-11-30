@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from src.algorithms.gcra import GCRA
+from ratefortress.algorithms.gcra import GCRA
 
 
 def test_allows_up_to_limit():

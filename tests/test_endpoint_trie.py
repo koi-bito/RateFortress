@@ -1,7 +1,7 @@
 """Tests for EndpointTrie prefix matching."""
 
-from src.middleware.config import EndpointRule
-from src.middleware.endpoint_trie import EndpointTrie
+from ratefortress.middleware.config import EndpointRule
+from ratefortress.middleware.endpoint_trie import EndpointTrie
 
 
 def test_root_and_default_rule():

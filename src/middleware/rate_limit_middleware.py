@@ -32,6 +32,7 @@ from src.algorithms.redis_token_bucket import RedisTokenBucket
 from src.algorithms.sliding_window_counter import SlidingWindowCounter
 from src.algorithms.sliding_window_log import SlidingWindowLog
 from src.algorithms.token_bucket import TokenBucket
+from src.middleware.behavioral_shield import BehavioralShield
 from src.middleware.circuit_breaker import CircuitBreaker
 from src.middleware.config import API_KEYS, DEFAULT_ROUTE_RULES, EndpointRule
 from src.middleware.endpoint_trie import EndpointTrie
@@ -84,12 +85,19 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         global_ip_limit: int | None = None,
         global_ip_window: int | None = None,
         global_ip_algorithm: str = "fixed_window",
+        behavioral_shield: BehavioralShield | None = None,
+        enable_behavioral_shield: bool = True,
     ):
         super().__init__(app)
         self.redis_client = redis_client
         self.async_redis_client = async_redis_client
         self.trusted_proxies = parse_trusted_proxies(trusted_proxies)
         self.key_manager = key_manager
+        self.behavioral_shield = (
+            behavioral_shield
+            if behavioral_shield is not None
+            else (BehavioralShield() if enable_behavioral_shield else None)
+        )
 
         # Priority request queue and saturation configuration
         self.priority_queue = priority_queue or PriorityRequestQueue()
@@ -208,14 +216,14 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 return AsyncRedisTokenBucket(
                     self.async_redis_client,
                     capacity=limit,
-                    refill_rate=float(limit) / float(win),
+                    refill_rate_per_sec=float(limit) / float(win),
                     namespace=ns,
                 )
             elif algo == "leaky_bucket":
                 return AsyncRedisLeakyBucket(
                     self.async_redis_client,
                     capacity=limit,
-                    leak_rate=float(limit) / float(win),
+                    leak_rate_per_sec=float(limit) / float(win),
                     namespace=ns,
                 )
             elif algo in ("gcra", "cell_rate"):
@@ -298,10 +306,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         ip = self._resolve_ip(request)
         return f"ip_{ip}", "anonymous", 1
 
-    def _get_limiter_for_route(self, path: str, multiplier: int):
+    def _get_limiter_for_route(self, path: str, multiplier: float):
         rule, matched_pattern = self.trie.match_with_pattern(path)
 
-        effective_limit = rule.limit * multiplier
+        effective_limit = max(1, int(rule.limit * multiplier))
         backend_tag = (
             "async_redis"
             if self.async_redis_client
@@ -545,8 +553,17 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         try:
             client_id, tier, multiplier = self._get_client_identity(request)
             client_ip = self._resolve_ip(request)
+            effective_multiplier = multiplier
+            if self.behavioral_shield is not None and path not in (
+                "/health",
+                "/health/ready",
+                "/metrics",
+            ):
+                effective_multiplier = self.behavioral_shield.get_tier_multiplier_adjustment(
+                    client_id, multiplier
+                )
             limiter, nominal_limit, algorithm_name = self._get_limiter_for_route(
-                path, multiplier
+                path, effective_multiplier
             )
 
             # Option B: Shedding-under-saturation

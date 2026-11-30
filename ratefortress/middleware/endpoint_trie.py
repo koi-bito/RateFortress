@@ -1,6 +1,6 @@
 """Endpoint Trie for hierarchical route prefix matching."""
 
-from src.middleware.config import EndpointRule
+from ratefortress.middleware.config import EndpointRule
 
 
 class TrieNode:

@@ -10,7 +10,7 @@ from pathlib import Path
 # Ensure workspace root is in sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.storage.redis_client import get_redis_client
+from ratefortress.storage.redis_client import get_redis_client
 
 
 def main():

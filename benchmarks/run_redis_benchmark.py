@@ -11,19 +11,19 @@ from pathlib import Path
 # Ensure workspace root is in sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.algorithms.fixed_window import FixedWindowCounter
-from src.algorithms.gcra import GCRA
-from src.algorithms.leaky_bucket import LeakyBucket
-from src.algorithms.redis_fixed_window import RedisFixedWindow
-from src.algorithms.redis_gcra import RedisGCRA
-from src.algorithms.redis_leaky_bucket import RedisLeakyBucket
-from src.algorithms.redis_sliding_window_counter import RedisSlidingWindowCounter
-from src.algorithms.redis_sliding_window_log import RedisSlidingWindowLog
-from src.algorithms.redis_token_bucket import RedisTokenBucket
-from src.algorithms.sliding_window_counter import SlidingWindowCounter
-from src.algorithms.sliding_window_log import SlidingWindowLog
-from src.algorithms.token_bucket import TokenBucket
-from src.storage.redis_client import get_redis_client
+from ratefortress.algorithms.fixed_window import FixedWindowCounter
+from ratefortress.algorithms.gcra import GCRA
+from ratefortress.algorithms.leaky_bucket import LeakyBucket
+from ratefortress.algorithms.redis_fixed_window import RedisFixedWindow
+from ratefortress.algorithms.redis_gcra import RedisGCRA
+from ratefortress.algorithms.redis_leaky_bucket import RedisLeakyBucket
+from ratefortress.algorithms.redis_sliding_window_counter import RedisSlidingWindowCounter
+from ratefortress.algorithms.redis_sliding_window_log import RedisSlidingWindowLog
+from ratefortress.algorithms.redis_token_bucket import RedisTokenBucket
+from ratefortress.algorithms.sliding_window_counter import SlidingWindowCounter
+from ratefortress.algorithms.sliding_window_log import SlidingWindowLog
+from ratefortress.algorithms.token_bucket import TokenBucket
+from ratefortress.storage.redis_client import get_redis_client
 
 
 def benchmark_algo(algo, name: str, num_requests: int = 10_000, num_users: int = 100):

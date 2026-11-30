@@ -6,7 +6,7 @@ from typing import Any
 
 import redis.asyncio as aioredis
 
-from src.storage.redis_client import get_shared_fake_server
+from ratefortress.storage.redis_client import get_shared_fake_server
 
 logger = logging.getLogger("ratefortress.storage.async_redis")
 

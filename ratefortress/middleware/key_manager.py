@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from src.storage.key_store import KeyStore
+    from ratefortress.storage.key_store import KeyStore
 
 logger = logging.getLogger("ratefortress.middleware.key_manager")
 

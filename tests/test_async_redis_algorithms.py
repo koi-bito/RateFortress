@@ -7,15 +7,15 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from src.algorithms.async_redis_fixed_window import AsyncRedisFixedWindow
-from src.algorithms.async_redis_leaky_bucket import AsyncRedisLeakyBucket
-from src.algorithms.async_redis_sliding_window_counter import (
+from ratefortress.algorithms.async_redis_fixed_window import AsyncRedisFixedWindow
+from ratefortress.algorithms.async_redis_leaky_bucket import AsyncRedisLeakyBucket
+from ratefortress.algorithms.async_redis_sliding_window_counter import (
     AsyncRedisSlidingWindowCounter,
 )
-from src.algorithms.async_redis_sliding_window_log import AsyncRedisSlidingWindowLog
-from src.algorithms.async_redis_token_bucket import AsyncRedisTokenBucket
-from src.middleware.config import EndpointRule
-from src.middleware.rate_limit_middleware import RateLimitMiddleware
+from ratefortress.algorithms.async_redis_sliding_window_log import AsyncRedisSlidingWindowLog
+from ratefortress.algorithms.async_redis_token_bucket import AsyncRedisTokenBucket
+from ratefortress.middleware.config import EndpointRule
+from ratefortress.middleware.rate_limit_middleware import RateLimitMiddleware
 
 
 @pytest.fixture

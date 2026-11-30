@@ -4,8 +4,8 @@ from pathlib import Path
 
 from starlette.testclient import TestClient
 
-from src.api.compare import TRADEOFFS_CATALOG, generate_synthetic_traffic
-from src.api.main import app
+from ratefortress.api.compare import TRADEOFFS_CATALOG, generate_synthetic_traffic
+from ratefortress.api.main import app
 
 client = TestClient(app)
 

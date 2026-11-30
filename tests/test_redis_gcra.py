@@ -6,8 +6,8 @@ import time
 import fakeredis.aioredis as fake_aio
 import pytest
 
-from src.algorithms.async_redis_gcra import AsyncRedisGCRA
-from src.algorithms.redis_gcra import RedisGCRA
+from ratefortress.algorithms.async_redis_gcra import AsyncRedisGCRA
+from ratefortress.algorithms.redis_gcra import RedisGCRA
 
 
 def test_redis_gcra_burst_and_recovery(redis_client):

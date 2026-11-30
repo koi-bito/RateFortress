@@ -2,7 +2,9 @@
 
 import time
 from collections.abc import Callable
-from typing import Any
+from typing import Any, ClassVar
+
+from src.monitoring.metrics import CIRCUIT_BREAKER_STATE
 
 
 class CircuitBreaker:
@@ -11,6 +13,12 @@ class CircuitBreaker:
     STATE_CLOSED = "closed"
     STATE_OPEN = "open"
     STATE_HALF_OPEN = "half_open"
+
+    _STATE_METRIC_MAP: ClassVar[dict[str, int]] = {
+        STATE_CLOSED: 0,
+        STATE_OPEN: 1,
+        STATE_HALF_OPEN: 2,
+    }
 
     def __init__(
         self,
@@ -30,6 +38,14 @@ class CircuitBreaker:
         self.failures = 0
         self.state = self.STATE_CLOSED
         self.opened_at: float | None = None
+        self._publish_state()
+
+    def _publish_state(self) -> None:
+        CIRCUIT_BREAKER_STATE.set(self._STATE_METRIC_MAP[self.state])
+
+    def _set_state(self, new_state: str) -> None:
+        self.state = new_state
+        self._publish_state()
 
     def call(self, func: Callable, *args, fallback: Any | None = None, **kwargs) -> Any:
         effective_fallback = self.fail_open if fallback is None else fallback
@@ -40,7 +56,7 @@ class CircuitBreaker:
             if self.opened_at is not None and (
                 now - self.opened_at > self.recovery_timeout
             ):
-                self.state = self.STATE_HALF_OPEN
+                self._set_state(self.STATE_HALF_OPEN)
             else:
                 return effective_fallback
 
@@ -49,7 +65,7 @@ class CircuitBreaker:
 
             # Success in half-open state confirms recovery -> reset to closed
             if self.state == self.STATE_HALF_OPEN:
-                self.state = self.STATE_CLOSED
+                self._set_state(self.STATE_CLOSED)
                 self.failures = 0
                 self.opened_at = None
             elif self.state == self.STATE_CLOSED:
@@ -62,7 +78,7 @@ class CircuitBreaker:
                 self.failures >= self.failure_threshold
                 or self.state == self.STATE_HALF_OPEN
             ):
-                self.state = self.STATE_OPEN
+                self._set_state(self.STATE_OPEN)
                 self.opened_at = time.time()
 
             return effective_fallback
@@ -78,7 +94,7 @@ class CircuitBreaker:
             if self.opened_at is not None and (
                 now - self.opened_at > self.recovery_timeout
             ):
-                self.state = self.STATE_HALF_OPEN
+                self._set_state(self.STATE_HALF_OPEN)
             else:
                 return effective_fallback
 
@@ -87,7 +103,7 @@ class CircuitBreaker:
 
             # Success in half-open state confirms recovery -> reset to closed
             if self.state == self.STATE_HALF_OPEN:
-                self.state = self.STATE_CLOSED
+                self._set_state(self.STATE_CLOSED)
                 self.failures = 0
                 self.opened_at = None
             elif self.state == self.STATE_CLOSED:
@@ -100,13 +116,13 @@ class CircuitBreaker:
                 self.failures >= self.failure_threshold
                 or self.state == self.STATE_HALF_OPEN
             ):
-                self.state = self.STATE_OPEN
+                self._set_state(self.STATE_OPEN)
                 self.opened_at = time.time()
 
             return effective_fallback
 
     def reset(self) -> None:
-        self.state = self.STATE_CLOSED
+        self._set_state(self.STATE_CLOSED)
         self.failures = 0
         self.opened_at = None
 

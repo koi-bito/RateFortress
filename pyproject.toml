@@ -58,14 +58,14 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["src*"]
+include = ["ratefortress*"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py311"
 extend-exclude = [
     "proto",
-    "src/grpc_service/ratefortress_pb2*.py",
+    "ratefortress/grpc_service/ratefortress_pb2*.py",
     "ratefortress_env",
 ]
 lint.ignore = [
@@ -75,4 +75,6 @@ lint.ignore = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

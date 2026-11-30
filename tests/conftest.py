@@ -4,7 +4,7 @@ import os
 
 import pytest
 
-from src.storage.redis_client import get_redis_client
+from ratefortress.storage.redis_client import get_redis_client
 
 # Check tests default to fast isolated execution unless live Redis is targeted
 if not os.getenv("TARGET_LIVE_REDIS"):

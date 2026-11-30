@@ -6,14 +6,16 @@ These are my tradeoff notes across the six rate limiting algorithms implemented 
 
 ## 1. Tradeoff Summary Table
 
-| Algorithm | Time Complexity | Space Complexity (Per User) | Boundary Burst Vulnerability | Redis Lua Throughput | Fairness Model | Primary Strength | Weakness |
+Measured on **2026-12-01** (`Windows-11-10.0.26300-SP0 AMD64`, `Python 3.13.13`, in-process **FakeRedis** `USE_FAKE_REDIS=true`; live external Redis 7 container throughput is **NOT RE-VERIFIED**):
+
+| Algorithm | Time Complexity | Space Complexity (Per User) | Boundary Burst Vulnerability | FakeRedis Throughput | Fairness Model | Primary Strength | Weakness |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Fixed Window Counter | O(1) | O(1) (1 counter + 1 epoch) | High (2x burst at boundaries) | ~43,300 req/s | Variable (favors boundary alignment) | Minimal compute and memory overhead | Traffic spikes at window transitions |
-| Sliding Window Log | O(log N) or O(N) eviction | O(N) (N = request count) | None (exact rolling window) | ~5,850 req/s | Uniform and strict | Absolute precision, zero leakage | Memory consumption explodes under high traffic |
-| Sliding Window Counter | O(1) | O(1) (2 counter values) | Negligible (bounded error < 0.05%) | ~7,200 req/s | Balanced and smoothed | Practical sweet spot (accuracy + O(1) RAM) | Slight approximation bias on uneven load |
-| Token Bucket | O(1) | O(1) (tokens count + timestamp) | None (governed by capacity and refill) | ~6,530 req/s | Favors bursty clients (accumulates idle credit) | Accommodates natural bursts and batch traffic | Downstream services may receive sudden traffic spikes |
-| Leaky Bucket | O(1) | O(1) (virtual queue depth + timestamp) | None (strictly smooth outflow rate) | ~6,310 req/s | Penalizes bursty clients (enforces rigid pacing) | Protects fragile downstream dependencies | Drops valid requests during momentary bursts |
-| GCRA | O(1) | O(1) (single TAT timestamp ~32B) | None (governed by burst tolerance tau) | ~6,695 req/s | Favors bursty clients (up to tolerance tau) | Clean math, minimal Redis memory | Harder conceptual model for beginners |
+| Fixed Window Counter | O(1) | O(1) (1 counter + 1 epoch) | High (2x burst at boundaries) | 13,959 req/s | Variable (favors boundary alignment) | Minimal compute and memory overhead | Traffic spikes at window transitions |
+| Sliding Window Log | O(log N) or O(N) eviction | O(N) (N = request count) | None (exact rolling window) | 5,687 req/s | Uniform and strict | Absolute precision, zero leakage | Memory consumption explodes under high traffic |
+| Sliding Window Counter | O(1) | O(1) (2 counter values) | Negligible | 7,004 req/s | Balanced and smoothed | Practical sweet spot (accuracy + O(1) RAM) | Slight approximation bias on uneven load |
+| Token Bucket | O(1) | O(1) (tokens count + timestamp) | None (governed by capacity and refill) | 6,335 req/s | Favors bursty clients (accumulates idle credit) | Accommodates natural bursts and batch traffic | Downstream services may receive sudden traffic spikes |
+| Leaky Bucket | O(1) | O(1) (virtual queue depth + timestamp) | None (strictly smooth outflow rate) | 6,046 req/s | Penalizes bursty clients (enforces rigid pacing) | Protects fragile downstream dependencies | Drops valid requests during momentary bursts |
+| GCRA | O(1) | O(1) (single TAT timestamp) | None (governed by burst tolerance tau) | 6,943 req/s | Favors bursty clients (up to tolerance tau) | Clean math, minimal Redis memory | Harder conceptual model for beginners |
 
 ---
 

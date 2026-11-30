@@ -2,8 +2,8 @@
 
 from fastapi.testclient import TestClient
 
-from src.api.main import create_app
-from src.middleware.circuit_breaker import CircuitBreaker
+from ratefortress.api.main import create_app
+from ratefortress.middleware.circuit_breaker import CircuitBreaker
 
 
 def test_liveness_check():

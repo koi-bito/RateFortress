@@ -4,8 +4,8 @@ import time
 
 import pytest
 
-from src.algorithms.redis_sliding_window_counter import RedisSlidingWindowCounter
-from src.storage.redis_client import get_redis_client
+from ratefortress.algorithms.redis_sliding_window_counter import RedisSlidingWindowCounter
+from ratefortress.storage.redis_client import get_redis_client
 
 
 @pytest.fixture

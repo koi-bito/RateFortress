@@ -6,15 +6,15 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import fakeredis.aioredis as fake_aio
 import pytest
 
-from src.algorithms.async_redis_sliding_window_counter import (
+from ratefortress.algorithms.async_redis_sliding_window_counter import (
     AsyncRedisSlidingWindowCounter,
 )
-from src.algorithms.redis_fixed_window import RedisFixedWindow
-from src.algorithms.redis_leaky_bucket import RedisLeakyBucket
-from src.algorithms.redis_sliding_window_counter import RedisSlidingWindowCounter
-from src.algorithms.redis_sliding_window_log import RedisSlidingWindowLog
-from src.algorithms.redis_token_bucket import RedisTokenBucket
-from src.storage.redis_client import get_shared_fake_server
+from ratefortress.algorithms.redis_fixed_window import RedisFixedWindow
+from ratefortress.algorithms.redis_leaky_bucket import RedisLeakyBucket
+from ratefortress.algorithms.redis_sliding_window_counter import RedisSlidingWindowCounter
+from ratefortress.algorithms.redis_sliding_window_log import RedisSlidingWindowLog
+from ratefortress.algorithms.redis_token_bucket import RedisTokenBucket
+from ratefortress.storage.redis_client import get_shared_fake_server
 
 
 def _fire_concurrent_requests(

@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from fastapi.testclient import TestClient
 
-from src.api.main import app
+from ratefortress.api.main import app
 
 
 def run_burst_test(num_requests: int = 30, endpoint: str = "/api/test"):

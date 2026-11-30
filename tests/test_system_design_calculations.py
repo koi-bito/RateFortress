@@ -55,11 +55,11 @@ def test_capacity_math_invariants():
 
 
 def test_adr_contains_empirical_benchmark_evidence():
-    """Check ADR-001 references our real benchmark figures."""
+    """Check ADR-001 references our real measured benchmark figures."""
     adr_path = Path("docs") / "ADR-001-algorithm-choice.md"
     text = adr_path.read_text(encoding="utf-8")
 
-    assert "3,303,492" in text  # GCRA Python throughput
-    assert "2,169,380" in text  # Token Bucket Python throughput
-    assert "6,695" in text  # GCRA Redis throughput
+    assert "1,524,111" in text  # GCRA Python throughput
+    assert "625,677" in text  # Token Bucket Python throughput
+    assert "6,943" in text  # GCRA FakeRedis throughput
     assert "**Status:** Accepted" in text

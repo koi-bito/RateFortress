@@ -2,8 +2,8 @@
 
 from fastapi.testclient import TestClient
 
-from src.api.main import create_app
-from src.monitoring.metrics import get_metrics_payload
+from ratefortress.api.main import create_app
+from ratefortress.monitoring.metrics import get_metrics_payload
 
 
 def test_metrics_endpoint_returns_prometheus_format():
@@ -86,5 +86,52 @@ def test_multiprocess_metrics_aggregation(tmp_path, monkeypatch):
     payload, content_type = get_metrics_payload()
     assert isinstance(payload, bytes)
     assert "text/plain" in content_type
+
+
+def test_circuit_breaker_state_metric_across_all_three_states():
+    """Asserts ratefortress_circuit_breaker_state appears in /metrics across closed, open, half_open."""
+    from unittest.mock import patch
+
+    from ratefortress.middleware.circuit_breaker import CircuitBreaker
+
+    app = create_app(backend="memory")
+    client = TestClient(app)
+
+    # Trigger initial request so middleware attaches to app.state
+    assert client.get("/api/test").status_code == 200
+    cb: CircuitBreaker = app.state.rate_limit_middleware.circuit_breaker
+    cb.reset()
+
+    # 1. Closed state -> 0.0
+    m_closed = client.get("/metrics").text
+    assert "ratefortress_circuit_breaker_state 0.0" in m_closed
+
+    # 2. Trip breaker to Open -> 1.0
+    def failing():
+        raise RuntimeError("Redis failure")
+
+    with patch("time.time", return_value=1000.0):
+        for _ in range(cb.failure_threshold):
+            cb.call(failing)
+        assert cb.is_open
+        m_open = client.get("/metrics").text
+    assert "ratefortress_circuit_breaker_state 1.0" in m_open
+
+    # 3. Advance past recovery timeout -> probe runs in half_open -> 2.0, then recovers -> 0.0
+    observed_states = []
+
+    def probe():
+        payload, _ = get_metrics_payload()
+        observed_states.append(payload.decode("utf-8"))
+        return True
+
+    with patch("time.time", return_value=1000.0 + cb.recovery_timeout + 1.0):
+        cb.call(probe)
+
+    assert "ratefortress_circuit_breaker_state 2.0" in observed_states[0]
+    assert cb.is_closed
+    m_recovered = client.get("/metrics").text
+    assert "ratefortress_circuit_breaker_state 0.0" in m_recovered
+
 
 

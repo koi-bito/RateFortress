@@ -3,9 +3,9 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from src.middleware.config import EndpointRule
-from src.middleware.key_manager import APIKeyManager
-from src.middleware.rate_limit_middleware import (
+from ratefortress.middleware.config import EndpointRule
+from ratefortress.middleware.key_manager import APIKeyManager
+from ratefortress.middleware.rate_limit_middleware import (
     RateLimitMiddleware,
     format_compound_key,
 )
@@ -160,4 +160,56 @@ def test_headers_reflect_stricter_dimension():
     res3 = client.get("/api/test", headers={"X-API-Key": key})
     assert res3.status_code == 429
     assert res3.headers["X-RateLimit-Scope"] == "ip"
+
+
+async def test_async_redis_global_ip_token_bucket_and_leaky_bucket():
+    """Exercises global_ip_algorithm='token_bucket' and 'leaky_bucket' under async Redis."""
+    import fakeredis.aioredis as fake_aio
+    from httpx import ASGITransport, AsyncClient
+
+    from ratefortress.storage.redis_client import get_shared_fake_server
+
+    server = get_shared_fake_server()
+
+    for algo in ("token_bucket", "leaky_bucket"):
+        async_redis = fake_aio.FakeRedis(server=server, db=9, decode_responses=True)
+        await async_redis.flushdb()
+
+        key_manager = APIKeyManager()
+        key = key_manager.issue_key(
+            tier="free", limit_multiplier=1, custom_key_id=f"key_async_{algo}"
+        )
+        rules = {
+            "/api/test": EndpointRule(limit=10, window_seconds=60, algorithm=algo),
+        }
+
+        app = FastAPI()
+        app.add_middleware(
+            RateLimitMiddleware,
+            rules=rules,
+            async_redis_client=async_redis,
+            key_manager=key_manager,
+            global_ip_limit=2,
+            global_ip_window=60,
+            global_ip_algorithm=algo,
+            enable_behavioral_shield=False,
+        )
+
+        @app.get("/api/test")
+        def get_test():
+            return {"status": "ok"}
+
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            r1 = await ac.get("/api/test", headers={"X-API-Key": key})
+            assert r1.status_code == 200
+            r2 = await ac.get("/api/test", headers={"X-API-Key": key})
+            assert r2.status_code == 200
+            r3 = await ac.get("/api/test", headers={"X-API-Key": key})
+            assert r3.status_code == 429
+            assert r3.headers["X-RateLimit-Scope"] == "ip"
+            assert r3.headers["X-RateLimit-Limit"] == "2"
+
+        await async_redis.aclose()
+
 

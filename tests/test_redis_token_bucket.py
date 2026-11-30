@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from src.algorithms.redis_token_bucket import RedisTokenBucket
+from ratefortress.algorithms.redis_token_bucket import RedisTokenBucket
 
 
 def test_burst_up_to_capacity(redis_client):

@@ -7,7 +7,7 @@ import logging
 from abc import ABC, abstractmethod
 from typing import Any
 
-from src.storage.redis_client import get_redis_client
+from ratefortress.storage.redis_client import get_redis_client
 
 logger = logging.getLogger("ratefortress.storage.key_store")
 

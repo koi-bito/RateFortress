@@ -3,8 +3,8 @@
 from fastapi import FastAPI
 from starlette.testclient import TestClient
 
-from src.middleware.config import EndpointRule
-from src.middleware.rate_limit_middleware import RateLimitMiddleware
+from ratefortress.middleware.config import EndpointRule
+from ratefortress.middleware.rate_limit_middleware import RateLimitMiddleware
 
 
 def _create_app_instance(

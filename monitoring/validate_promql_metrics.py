@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from fastapi.testclient import TestClient
 
-from src.api.main import create_app
+from ratefortress.api.main import create_app
 
 
 def simulate_traffic_and_verify():

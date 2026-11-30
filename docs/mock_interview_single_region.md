@@ -20,7 +20,7 @@ These are my walkthrough notes for a 45-minute system design interview on buildi
 
 ---
 
-## 2. Capacity & Estimation
+## 2. Capacity & Estimation (Theoretical Design Targets — NOT RE-VERIFIED on live cluster)
 
 - Peak traffic: 1,000,000 req/sec peak, 400,000 req/sec average.
 - Active keys: 10,000,000 daily keys, with roughly 1,500,000 active in any 60-second window.

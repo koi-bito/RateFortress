@@ -32,7 +32,7 @@ def start_server(backend: str, port: int = 8000) -> subprocess.Popen:
         str(PYTHON_EXE),
         "-m",
         "uvicorn",
-        "src.api.main:app",
+        "ratefortress.api.main:app",
         "--host",
         "127.0.0.1",
         "--port",

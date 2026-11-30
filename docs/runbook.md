@@ -89,9 +89,9 @@ During cutovers, orchestrators should allow active requests to finish before sto
 
 ### 1. Redis Unreachable
 When Redis connectivity drops or times out:
-- The circuit breaker in `src/middleware/circuit_breaker.py` trips to OPEN after 5 failures.
+- The circuit breaker in `ratefortress/middleware/circuit_breaker.py` trips to OPEN after 5 failures.
 - Checks fail open, allowing traffic through rather than returning 500 errors to users.
-- Metrics record `ratefortress_circuit_breaker_state{state="open"}` and warnings are logged.
+- Metrics record `ratefortress_circuit_breaker_state` (`1` when open, `2` half-open, `0` closed) and warnings are logged.
 
 ### 2. Clearing Stale or Corrupted Rate Limit Keys
 If a bug generates invalid keys or bad TTLs, purge only rate limit keys without affecting other data:

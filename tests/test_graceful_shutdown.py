@@ -5,7 +5,7 @@ import asyncio
 import httpx
 import pytest
 
-from src.api.main import create_app
+from ratefortress.api.main import create_app
 
 
 @pytest.mark.asyncio

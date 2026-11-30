@@ -44,15 +44,15 @@ Leaky Bucket processes requests at a constant leak rate. I decided against it as
 
 ## 4. Benchmark Results
 
-I tested each implementation in local Python and in Redis with Lua scripts:
+Measured on **2026-12-01** (`Windows-11-10.0.26300-SP0 AMD64`, `Python 3.13.13`, in-process **FakeRedis** via `benchmarks/run_benchmark.py` and `benchmarks/run_redis_benchmark.py`; live external Redis 7 container throughput and exact Redis byte-per-key measurements were **NOT RE-VERIFIED** in this environment):
 
-| Algorithm | Local Python Throughput | Redis Lua Throughput | Memory / Key | Exactness | Bursts Allowed? |
+| Algorithm | Local Python Throughput | FakeRedis Throughput | Memory / Key | Exactness | Bursts Allowed? |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **GCRA** | **$3,303,492\text{ req/s}$** | **$6,695\text{ req/s}$** | **$124\text{ B}$** | Exact | Yes (Bounded) |
-| **Token Bucket** | **$2,169,380\text{ req/s}$** | **$6,540\text{ req/s}$** | **$144\text{ B}$** | Exact | Yes (Bounded) |
-| **Sliding Window Counter** | $1,784,210\text{ req/s}$ | $6,310\text{ req/s}$ | $150\text{ B}$ | Approx (±5%) | Yes (Smoothed) |
-| **Fixed Window** | $2,450,110\text{ req/s}$ | $6,720\text{ req/s}$ | $112\text{ B}$ | Exact | Flawed ($2\times$) |
-| **Sliding Window Log** | $1,120,450\text{ req/s}$ | $4,890\text{ req/s}$ | $7,300\text{ B}$ | Exact | Strict |
+| **GCRA** | **1,524,111 req/s** | **6,943 req/s** | ~124 B (est., NOT RE-VERIFIED) | Exact | Yes (Bounded) |
+| **Token Bucket** | **625,677 req/s** | **6,335 req/s** | ~144 B (est., NOT RE-VERIFIED) | Exact | Yes (Bounded) |
+| **Sliding Window Counter** | 741,510 req/s | 7,004 req/s | ~150 B (est., NOT RE-VERIFIED) | Approx (±5%) | Yes (Smoothed) |
+| **Fixed Window** | 1,137,074 req/s | 13,959 req/s | ~112 B (est., NOT RE-VERIFIED) | Exact | Flawed ($2\times$) |
+| **Sliding Window Log** | 1,294,733 req/s | 5,687 req/s | ~7,300 B (est., NOT RE-VERIFIED) | Exact | Strict |
 
 GCRA achieved slightly higher throughput because it updates only a single timestamp (the theoretical arrival time) instead of refilling and decrementing token counts. Token Bucket offers better developer usability, since remaining tokens directly map to the X-RateLimit-Remaining header.
 

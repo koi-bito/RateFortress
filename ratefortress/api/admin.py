@@ -11,9 +11,9 @@ from typing import Any
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field
 
-from src.middleware.config import API_KEYS
-from src.middleware.key_manager import APIKeyManager, KeyMetadata, mask_key
-from src.storage.key_store import get_key_store
+from ratefortress.middleware.config import API_KEYS
+from ratefortress.middleware.key_manager import APIKeyManager, KeyMetadata, mask_key
+from ratefortress.storage.key_store import get_key_store
 
 logger = logging.getLogger("ratefortress.api.admin")
 

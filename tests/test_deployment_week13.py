@@ -7,8 +7,8 @@ from unittest import mock
 import yaml
 from starlette.testclient import TestClient
 
+from ratefortress.api.main import app
 from scripts.smoke_test_deployment import run_smoke_tests
-from src.api.main import app
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -21,7 +21,7 @@ def test_dockerfile_configuration():
     content = dockerfile_path.read_text(encoding="utf-8")
     assert "FROM python:3." in content and "-slim" in content
     assert "COPY requirements.txt" in content
-    assert "COPY src/ src/" in content
+    assert "COPY ratefortress/ ratefortress/" in content
     assert "COPY templates/ templates/" in content
     assert "COPY docs/ docs/" in content
     assert "PROMETHEUS_MULTIPROC_DIR" in content

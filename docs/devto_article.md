@@ -1,13 +1,13 @@
 ---
-title: "Which Rate Limiting Algorithm Should You Actually Use? A 40,000 req/s Benchmark"
+title: "Which Rate Limiting Algorithm Should You Actually Use? Empirical Python & FakeRedis Benchmarks"
 published: true
-description: "Empirical benchmarks comparing Fixed Window, Sliding Window Log, Sliding Window Counter, Token Bucket, Leaky Bucket, and GCRA in Python and Redis."
+description: "Empirical benchmarks comparing Fixed Window, Sliding Window Log, Sliding Window Counter, Token Bucket, Leaky Bucket, and GCRA in Python 3.13 and FakeRedis."
 tags: python, architecture, redis, performance
 series: "Distributed Systems from First Principles"
 canonical_url: "https://koi-bito.github.io/posts/rate-limiting-algorithms-benchmark"
 ---
 
-# Which Rate Limiting Algorithm Should You Actually Use? A 40,000 req/s Benchmark
+# Which Rate Limiting Algorithm Should You Actually Use? Empirical Python & FakeRedis Benchmarks
 
 Every backend engineer eventually implements rate limiting. Most start with a simple Redis GET and INCR.
 
@@ -36,34 +36,36 @@ I implemented and benchmarked five foundational algorithms plus GCRA:
 
 ## 1. Pure In-Memory Speed
 
-Using a benchmark harness running 10,000 requests across 100 clients:
+Measured on **2026-12-01** (`Windows-11-10.0.26300-SP0 AMD64`, `Python 3.13.13`, pure Python) via `benchmarks/run_benchmark.py` (10,000 requests across 100 clients):
 
 ```
-Algorithm                 Throughput (req/s)   Latency / Check   Per-User Memory
-Sliding Window Log        3,471,620 req/s      0.28 µs           O(N) (Timestamps)
-Fixed Window Counter      2,819,761 req/s      0.35 µs           O(1) (48 bytes)
-Leaky Bucket              2,580,845 req/s      0.38 µs           O(1) (Virtual math)
-Sliding Window Counter    2,115,551 req/s      0.47 µs           O(1) (64 bytes)
-Token Bucket              2,066,073 req/s      0.48 µs           O(1) (48 bytes)
+Algorithm                 Throughput (req/s)   Elapsed (s)   Per-User Memory
+GCRA (Cell Rate)          1,524,111 req/s      0.0066s       O(1) (Single TAT timestamp)
+Sliding Window Log        1,294,733 req/s      0.0077s       O(N) (Timestamps)
+Fixed Window Counter      1,137,074 req/s      0.0088s       O(1) (Counter + epoch)
+Leaky Bucket              820,695 req/s        0.0122s       O(1) (Virtual math)
+Sliding Window Counter    741,510 req/s        0.0135s       O(1) (2 counters)
+Token Bucket              625,677 req/s        0.0160s       O(1) (Tokens + timestamp)
 ```
 
-In memory, every algorithm exceeds 2 million operations per second per CPU core. However, in-memory state cannot scale across multiple API containers behind a load balancer.
+In memory, every algorithm runs in microseconds. However, in-memory state cannot scale across multiple API containers behind a load balancer.
 
 ---
 
 ## 2. Distributed Redis: Why Lua Scripting Matters
 
-When moving rate limiting state to Redis 7, network socket I/O becomes the dominant factor:
-- Redis Fixed Window (INCR): ~43,300 req/s
-- Redis Sliding Window Counter (Lua): ~7,200 req/s
-- Redis Token Bucket (Lua): ~6,500 req/s
-- Redis Leaky Bucket (Lua): ~6,300 req/s
-- Redis Sliding Window Log (Lua): ~5,800 req/s
+Measured on **2026-12-01** (`Windows-11-10.0.26300-SP0 AMD64`, `Python 3.13.13`, in-process **FakeRedis** `USE_FAKE_REDIS=true` via `benchmarks/run_redis_benchmark.py`; live external Redis 7 container throughput: **NOT RE-VERIFIED**):
+- Redis Fixed Window (`INCR`/`EXPIRE`): `13,959 req/s` (`0.7164s`)
+- Redis Sliding Window Counter (Lua): `7,004 req/s` (`1.4277s`)
+- Redis GCRA (Lua): `6,943 req/s` (`1.4404s`)
+- Redis Token Bucket (Lua): `6,335 req/s` (`1.5784s`)
+- Redis Leaky Bucket (Lua): `6,046 req/s` (`1.6540s`)
+- Redis Sliding Window Log (Lua): `5,687 req/s` (`1.7585s`)
 
-### The 50-Thread Race Condition Test
-When 50 concurrent threads simultaneously claimed quota against a limit of 10:
-- Non-atomic Redis pipeline (GET then SET): Admitted 22 requests (120% leak).
-- Atomic Lua scripts (EVALSHA): Admitted exactly 10 requests and blocked 40 (0% leak).
+### The 50-Thread Race Condition Test (2026-12-01, FakeRedis)
+When 50 concurrent threads synchronized on `threading.Barrier(50)` simultaneously claimed quota against a limit of 10:
+- Non-atomic Redis `GET` then `INCR` (with 1ms yield): Admitted 49 requests, blocked 1 (390% leak).
+- Atomic Lua scripts (`EVALSHA`): Admitted exactly 10 requests and blocked 40 (0% leak).
 
 Because Redis processes Lua scripts atomically within its single execution loop, token checks, refills, and decrements occur in an isolated step.
 
@@ -71,11 +73,9 @@ Because Redis processes Lua scripts atomically within its single execution loop,
 
 ## 3. The Async Win: Preventing Event-Loop Starvation
 
-Under 500 concurrent simulated users in Locust:
-- Synchronous Redis (redis.Redis): Median latency 17.0 ms, throughput 874 req/s.
-- Asynchronous Redis (redis.asyncio): Median latency 13.0 ms, throughput 1,080 req/s.
+Direct 500-user sync-vs-async Locust comparison (`loadtests/run_load_tests.py`): **NOT RE-VERIFIED** in this environment.
 
-Switching to non-blocking async Redis yielded a 23.5% latency reduction and prevented queue dropouts by keeping Uvicorn's event loop unblocked.
+Using `redis.asyncio` prevents synchronous Redis socket I/O from blocking Uvicorn's async event loop thread under concurrent load.
 
 ---
 

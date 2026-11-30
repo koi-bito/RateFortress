@@ -129,7 +129,7 @@ def create_app(
 
     application = FastAPI(
         title="RateFortress",
-        version="0.1.0",
+        version="1.0.0",
         description="High-performance distributed rate limiter engine and API gateway.",
         lifespan=lifespan,
     )
@@ -156,7 +156,7 @@ def create_app(
 
     @application.get("/")
     def root():
-        return {"status": "ok", "service": "RateFortress", "version": "0.1.0"}
+        return {"status": "ok", "service": "RateFortress", "version": "1.0.0"}
 
     @application.get("/health")
     def health():

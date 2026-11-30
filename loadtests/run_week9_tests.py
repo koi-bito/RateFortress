@@ -30,7 +30,7 @@ if not LOCUST_EXE.exists():
     LOCUST_EXE = Path(sys.executable).parent / "locust"
 
 
-def wait_for_server(port: int = 8000, timeout: float = 10.0) -> bool:
+def wait_for_server(port: int = 8000, timeout: float = 30.0) -> bool:
     """Polls server health endpoint until healthy or timeout."""
     start = time.time()
     url = f"http://127.0.0.1:{port}/health"
@@ -44,6 +44,25 @@ def wait_for_server(port: int = 8000, timeout: float = 10.0) -> bool:
     return False
 
 
+def stop_server(proc: subprocess.Popen) -> None:
+    """Terminates the server process and any child processes spawned by venv launchers."""
+    try:
+        parent = psutil.Process(proc.pid)
+        children = parent.children(recursive=True)
+        for child in children:
+            child.terminate()
+        parent.terminate()
+        _, alive = psutil.wait_procs([parent, *children], timeout=5)
+        for p in alive:
+            p.kill()
+    except psutil.NoSuchProcess:
+        pass
+    try:
+        proc.wait(timeout=5)
+    except Exception:
+        pass
+
+
 def start_server(backend: str = "redis_async", port: int = 8000) -> subprocess.Popen:
     """Spins up a Uvicorn server in a subprocess configured with target backend."""
     env = os.environ.copy()
@@ -55,7 +74,7 @@ def start_server(backend: str = "redis_async", port: int = 8000) -> subprocess.P
         str(PYTHON_EXE),
         "-m",
         "uvicorn",
-        "src.api.main:app",
+        "ratefortress.api.main:app",
         "--host",
         "127.0.0.1",
         "--port",
@@ -66,8 +85,8 @@ def start_server(backend: str = "redis_async", port: int = 8000) -> subprocess.P
     proc = subprocess.Popen(
         cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
     )
-    if not wait_for_server(port=port, timeout=10.0):
-        print(f"    [!] Warning: Server at port {port} did not respond within 10s.", flush=True)
+    if not wait_for_server(port=port, timeout=30.0):
+        print(f"    [!] Warning: Server at port {port} did not respond within 30s.", flush=True)
     return proc
 
 
@@ -118,6 +137,8 @@ def run_k6(
         "run",
         "--no-usage-report",
         "--no-color",
+        "--summary-trend-stats",
+        "avg,min,med,max,p(90),p(95),p(99)",
         "--summary-export",
         str(summary_path),
         str(script_path),
@@ -228,17 +249,28 @@ def run_soak_test(
         while not stop_event.is_set():
             now = time.time() - start_time
             try:
-                mem_info = proc_obj.memory_info()
-                cpu_pct = proc_obj.cpu_percent(interval=None)
-                num_threads = proc_obj.num_threads()
-                rss_mb = mem_info.rss / (1024 * 1024)
-                vms_mb = mem_info.vms / (1024 * 1024)
+                procs = [proc_obj, *proc_obj.children(recursive=True)]
+                total_rss = 0
+                total_vms = 0
+                total_cpu = 0.0
+                total_threads = 0
+                for p in procs:
+                    try:
+                        mem_info = p.memory_info()
+                        total_rss += mem_info.rss
+                        total_vms += mem_info.vms
+                        total_cpu += p.cpu_percent(interval=None)
+                        total_threads += p.num_threads()
+                    except (psutil.NoSuchProcess, psutil.AccessDenied):
+                        continue
+                rss_mb = total_rss / (1024 * 1024)
+                vms_mb = total_vms / (1024 * 1024)
                 memory_timeline.append({
                     "time_sec": round(now, 1),
                     "rss_mb": round(rss_mb, 2),
                     "vms_mb": round(vms_mb, 2),
-                    "cpu_pct": round(cpu_pct, 1),
-                    "threads": num_threads,
+                    "cpu_pct": round(total_cpu, 1),
+                    "threads": total_threads,
                 })
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 break
@@ -414,8 +446,7 @@ def main():
             # Day 53: Locust equivalent ramp test
             locust_summary = run_locust_ramp(users=500, spawn_rate=25, run_time="30s", csv_prefix="results_locust_k6_comp")
         finally:
-            server_proc.terminate()
-            server_proc.wait()
+            stop_server(server_proc)
 
         # 2. Day 54: Spike Testing (10 -> 1500 VUs)
         print("\n--- [Day 54] Instant Spike Testing (10 -> 1500 VUs) ---", flush=True)
@@ -432,8 +463,7 @@ def main():
             }
             spike_summary = run_k6(spike_script, spike_summary_file, env_vars=spike_env)
         finally:
-            server_proc.terminate()
-            server_proc.wait()
+            stop_server(server_proc)
 
         # 3. Day 55: Soak Testing & Memory Tracking
         print("\n--- [Day 55] Soak Testing & Memory Stability Profiling ---", flush=True)
@@ -441,8 +471,7 @@ def main():
         try:
             soak_summary, memory_timeline = run_soak_test(server_pid=server_proc.pid, duration_seconds=30, port=8000)
         finally:
-            server_proc.terminate()
-            server_proc.wait()
+            stop_server(server_proc)
     else:
         print("[!] Generating report from saved benchmark run files...", flush=True)
         k6_summary = parse_k6_summary_file(RESULTS_DIR / "k6_test_summary.json")

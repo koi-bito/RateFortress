@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from src.algorithms.leaky_bucket import LeakyBucket
+from ratefortress.algorithms.leaky_bucket import LeakyBucket
 
 
 def test_allows_up_to_capacity():

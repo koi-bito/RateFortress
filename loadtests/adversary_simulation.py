@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from starlette.testclient import TestClient
 
-from src.api.main import create_app
+from ratefortress.api.main import create_app
 
 
 def simulate_vanilla_attack(app, total_requests: int = 30) -> dict[str, Any]:

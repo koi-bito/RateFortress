@@ -12,9 +12,9 @@ from pathlib import Path
 # Ensure repository root is on sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.middleware.config import API_KEYS
-from src.middleware.key_manager import APIKeyManager
-from src.storage.key_store import get_key_store
+from ratefortress.middleware.config import API_KEYS
+from ratefortress.middleware.key_manager import APIKeyManager
+from ratefortress.storage.key_store import get_key_store
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger("seed_admin_keys")

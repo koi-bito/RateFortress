@@ -8,8 +8,8 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from starlette.requests import Request
 
-from src.middleware.priority_queue import PriorityRequestQueue
-from src.middleware.rate_limit_middleware import RateLimitMiddleware
+from ratefortress.middleware.priority_queue import PriorityRequestQueue
+from ratefortress.middleware.rate_limit_middleware import RateLimitMiddleware
 
 
 def test_priority_ordering():

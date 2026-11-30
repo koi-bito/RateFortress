@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from src.api.main import app
+from ratefortress.api.main import app
 
 client = TestClient(app)
 
@@ -51,7 +51,7 @@ def test_circuit_breaker_fail_open_on_limiter_crash():
 
     # Mock is_allowed to simulate a sudden storage crash / connection error
     with patch(
-        "src.algorithms.sliding_window_log.SlidingWindowLog.is_allowed",
+        "ratefortress.algorithms.sliding_window_log.SlidingWindowLog.is_allowed",
         side_effect=RuntimeError("Storage connection lost"),
     ):
         resp = client.get("/api/expensive-endpoint", headers=headers)
@@ -63,8 +63,8 @@ def test_limiter_cache_size_stays_constant_on_parametrized_routes():
     """Bug 6 verification: hitting many distinct concrete paths under one wildcard rule."""
     from fastapi import FastAPI
 
-    from src.middleware.config import EndpointRule
-    from src.middleware.rate_limit_middleware import RateLimitMiddleware
+    from ratefortress.middleware.config import EndpointRule
+    from ratefortress.middleware.rate_limit_middleware import RateLimitMiddleware
 
     custom_app = FastAPI()
     rules = {
@@ -101,8 +101,8 @@ def test_two_endpoints_same_algorithm_independent_state(redis_client):
     """Bug 5 verification: two endpoints with different limits using the same algorithm."""
     from fastapi import FastAPI
 
-    from src.middleware.config import EndpointRule
-    from src.middleware.rate_limit_middleware import RateLimitMiddleware
+    from ratefortress.middleware.config import EndpointRule
+    from ratefortress.middleware.rate_limit_middleware import RateLimitMiddleware
 
     app_multi = FastAPI()
     rules = {

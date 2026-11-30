@@ -1,6 +1,6 @@
 """RateFortress Monitoring & Observability Package."""
 
-from src.monitoring.metrics import (
+from ratefortress.monitoring.metrics import (
     ACTIVE_REQUESTS,
     BLOCKED_REQUESTS,
     LIMITER_OVERHEAD,

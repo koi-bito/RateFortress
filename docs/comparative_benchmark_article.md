@@ -1,8 +1,8 @@
 # Which Rate Limiting Algorithm Should You Actually Use? A Practical Systems Benchmark
 
 - Author: Solo Developer
-- Dataset: 10,000 requests, 100 concurrent clients, Locust and k6 test harnesses
-- Stack: Python 3.13, FastAPI ASGI, Redis 7, Lua Scripts, Docker
+- Environment: Measured 2026-12-01 on `Windows-11-10.0.26300-SP0 (AMD64)`, `Python 3.13.13`, in-process FakeRedis (`USE_FAKE_REDIS=true`)
+- Dataset: 10,000 requests, 100 simulated clients (`benchmarks/run_benchmark.py`, `benchmarks/run_redis_benchmark.py`), plus Week 9 Locust and k6 load harnesses (live external Redis 7 container benchmarks: **NOT RE-VERIFIED**)
 
 ---
 
@@ -43,17 +43,18 @@ Here is what the benchmark numbers showed me.
 
 ## 3. Round 1: In-Memory Pure Python Throughput
 
-To establish the algorithmic ceiling, I isolated the algorithms from network I/O using a standardized benchmark harness firing 10,000 requests across 100 simulated clients (limit=50 requests per 10-second window):
+Measured on **2026-12-01** (`Windows-11-10.0.26300-SP0 AMD64`, `Python 3.13.13`, no Redis) via `benchmarks/run_benchmark.py` (10,000 requests across 100 simulated clients, limit=50 requests per 10-second window):
 
 ```
 ========================================================================================
-Algorithm                 | Throughput (req/s) | Latency / Op | Memory Footprint
+Algorithm                 | Throughput (req/s) | Elapsed (s)  | Memory Footprint
 ----------------------------------------------------------------------------------------
-Sliding Window Log        | 3,471,620 req/s    | ~0.28 µs     | O(N) — Deque timestamps
-Fixed Window Counter      | 2,819,761 req/s    | ~0.35 µs     | O(1) — 48 bytes
-Leaky Bucket              | 2,580,845 req/s    | ~0.38 µs     | O(1) — Virtual leak
-Sliding Window Counter    | 2,115,551 req/s    | ~0.47 µs     | O(1) — 64 bytes
-Token Bucket              | 2,066,073 req/s    | ~0.48 µs     | O(1) — 48 bytes
+GCRA (Cell Rate)          | 1,524,111 req/s    | 0.0066s      | O(1) — Single TAT timestamp
+Sliding Window Log        | 1,294,733 req/s    | 0.0077s      | O(N) — Deque timestamps
+Fixed Window Counter      | 1,137,074 req/s    | 0.0088s      | O(1) — Counter + epoch
+Leaky Bucket              | 820,695 req/s      | 0.0122s      | O(1) — Virtual leak
+Sliding Window Counter    | 741,510 req/s      | 0.0135s      | O(1) — 2 integer counters
+Token Bucket              | 625,677 req/s      | 0.0160s      | O(1) — Tokens + timestamp
 ========================================================================================
 ```
 
@@ -77,55 +78,48 @@ Fixed Window Counter cannot be trusted on endpoints where doubling nominal traff
 
 In-memory benchmarks are theoretical because single-instance rate limiting fails in horizontally scaled clusters. If an API runs 5 pods behind a round-robin load balancer, an abuser with a limit of 10 req/min can execute 50 requests per minute without externalized state.
 
-When moving state to Redis, network round-trips dominate:
-- In-memory pure Python: ~2.1M - 3.4M req/s (sub-microsecond memory operations)
-- Distributed Redis 7: ~5.8k - 43.3k req/s (dominated by socket I/O and TCP overhead)
+When moving state to Redis/FakeRedis, script and serialization overhead dominate:
+- In-memory pure Python (2026-12-01, Python 3.13.13): `625,677` – `1,524,111 req/s`
+- In-process FakeRedis (`USE_FAKE_REDIS=true`, 2026-12-01, Python 3.13.13): `5,687` – `13,959 req/s` (live external Redis 7 container: **NOT RE-VERIFIED**)
 
-### Concurrency Stress Test: 50 Threads Hammering a Limit of 10
-When 50 concurrent threads simultaneously attempt to claim quota:
-- Redis Pipeline (Non-Atomic GET then SET): Allowed 22 requests, blocked 28 requests (120% leak).
-- RateFortress Atomic Lua Scripts (EVALSHA): Allowed exactly 10 requests, blocked exactly 40 requests (0.0% leak).
+### Concurrency Stress Test: 50 Threads Hammering a Limit of 10 (2026-12-01, FakeRedis)
+When 50 concurrent threads synchronized on `threading.Barrier(50)` simultaneously attempt to claim quota:
+- Non-Atomic `GET` then `INCR` (with 1ms yield): Allowed 49 requests, blocked 1 request (390% leak).
+- RateFortress Atomic Redis/Lua Limiters: Allowed exactly 10 requests, blocked exactly 40 requests (0.0% leak).
 
-Throughput in Redis 7 (Single Worker Thread):
-- Redis Fixed Window (INCR): 43,334 req/s (Single atomic command)
-- Redis Sliding Window Counter (Lua): 7,213 req/s (Atomic sliding calculation)
-- Redis Token Bucket (Lua): 6,533 req/s (Atomic refill and consume)
-- Redis Leaky Bucket (Lua): 6,310 req/s (Atomic leak and queue)
-- Redis Sliding Window Log (Lua): 5,858 req/s (Atomic ZREMRANGE and ZCARD)
+Throughput in FakeRedis (`benchmarks/run_redis_benchmark.py`, 2026-12-01, Python 3.13.13):
+- Redis Fixed Window (`INCR`/`EXPIRE`): `13,959 req/s` (`0.7164s`)
+- Redis Sliding Window Counter (Lua): `7,004 req/s` (`1.4277s`)
+- Redis GCRA (Lua): `6,943 req/s` (`1.4404s`)
+- Redis Token Bucket (Lua): `6,335 req/s` (`1.5784s`)
+- Redis Leaky Bucket (Lua): `6,046 req/s` (`1.6540s`)
+- Redis Sliding Window Log (Lua): `5,687 req/s` (`1.7585s`)
 
 ---
 
 ## 5. Event Loop Starvation: Synchronous vs. Asynchronous Redis
 
-Under Locust load testing with 500 concurrent simulated users hitting a FastAPI gateway:
+Direct 500-user sync-vs-async Locust comparison (`loadtests/run_load_tests.py`): **NOT RE-VERIFIED** in this environment.
 
-Synchronous Redis Client (redis.Redis):
-- Throughput: 874.2 req/s
-- Median Latency (p50): 17.0 ms
-- 95th Percentile (p95): 88.0 ms
-
-Asynchronous Redis Client (redis.asyncio):
-- Throughput: 1,080.1 req/s
-- Median Latency (p50): 13.0 ms
-- 95th Percentile (p95): 52.0 ms
-
-When synchronous socket calls execute inside an ASGI handler, the thread halts, blocking the Uvicorn event loop from accepting new TCP handshakes. Migrating to redis.asyncio ensures the event loop services in-flight requests while the kernel awaits Redis socket packets.
+When synchronous socket calls execute inside an ASGI handler, the thread stalls waiting for network I/O, blocking Uvicorn's event loop from servicing other concurrent connections. Using `redis.asyncio` keeps the event loop non-blocking while awaiting Redis responses.
 
 ---
 
 ## 6. Fairness Profiling: Bursty vs. Steady Clients
 
-On Day 70, I tested the algorithms against skewed traffic composed of 80% steady clients (evenly spaced requests) and 20% bursty clients (instantaneous packet clusters).
+Measured via `ratefortress.api.compare.run_comparison_simulation(users=100, requests_per_user=50, window_seconds=10, limit=20, pattern="skewed")` on **2026-12-01** (`Python 3.13.13`, 5,000 total requests, 80 steady / 20 bursty users):
 
 ```
 Fairness Simulation Results (5,000 total requests):
 ----------------------------------------------------------------------------------------
 Algorithm               Bursty Allowed %   Steady Allowed %   Fairness Bias
 ----------------------------------------------------------------------------------------
-Token Bucket            78.4%              61.2%              Biased toward BURSTY
-Sliding Window Counter  40.0%              40.0%              NEUTRAL (Equitable)
-Sliding Window Log      40.0%              40.0%              NEUTRAL (Equitable)
-Leaky Bucket            24.1%              68.5%              Biased toward STEADY
+Fixed Window            40.0%              40.0%              NEUTRAL
+Sliding Window Log      40.0%              40.0%              NEUTRAL
+Sliding Window Counter  40.0%              40.0%              NEUTRAL
+Token Bucket            46.0%              76.0%              Biased toward STEADY
+Leaky Bucket            46.0%              76.0%              Biased toward STEADY
+GCRA                    46.0%              76.0%              Biased toward STEADY
 ----------------------------------------------------------------------------------------
 ```
 

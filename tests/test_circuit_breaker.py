@@ -2,7 +2,7 @@
 
 from unittest.mock import patch
 
-from src.middleware.circuit_breaker import CircuitBreaker
+from ratefortress.middleware.circuit_breaker import CircuitBreaker
 
 
 def test_closed_state_success():

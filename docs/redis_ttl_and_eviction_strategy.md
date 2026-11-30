@@ -45,7 +45,7 @@ maxmemory-samples 5
 
 ---
 
-## 4. Memory Budget
+## 4. Memory Budget (Estimated Sizing — NOT RE-VERIFIED against live Redis 7)
 
 - Fixed Window and Sliding Window Counter: roughly 80 to 120 bytes per key. 1,000,000 active concurrent users take about 100 MB.
 - Token Bucket and Leaky Bucket (Hash): roughly 150 to 220 bytes per key. 1,000,000 active concurrent users take about 180 MB.

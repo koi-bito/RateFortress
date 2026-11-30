@@ -29,7 +29,7 @@ def setup_tracing(app: Any | None = None) -> TracerProvider:
         resource = Resource.create(
             {
                 "service.name": "ratefortress-gateway",
-                "service.version": "0.1.0",
+                "service.version": "1.0.0",
                 "deployment.environment": os.getenv("ENVIRONMENT", "production"),
             }
         )

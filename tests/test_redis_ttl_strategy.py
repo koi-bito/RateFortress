@@ -1,10 +1,10 @@
 """Tests for Redis Key TTL and Expiration Strategy."""
 
-from src.algorithms.redis_fixed_window import RedisFixedWindow
-from src.algorithms.redis_leaky_bucket import RedisLeakyBucket
-from src.algorithms.redis_sliding_window_counter import RedisSlidingWindowCounter
-from src.algorithms.redis_sliding_window_log import RedisSlidingWindowLog
-from src.algorithms.redis_token_bucket import RedisTokenBucket
+from ratefortress.algorithms.redis_fixed_window import RedisFixedWindow
+from ratefortress.algorithms.redis_leaky_bucket import RedisLeakyBucket
+from ratefortress.algorithms.redis_sliding_window_counter import RedisSlidingWindowCounter
+from ratefortress.algorithms.redis_sliding_window_log import RedisSlidingWindowLog
+from ratefortress.algorithms.redis_token_bucket import RedisTokenBucket
 
 
 def test_fixed_window_key_has_ttl(redis_client):

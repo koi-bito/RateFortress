@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from src.algorithms.fixed_window import FixedWindowCounter
+from ratefortress.algorithms.fixed_window import FixedWindowCounter
 
 
 def test_allows_up_to_limit():

@@ -4,9 +4,9 @@ import json
 import logging
 import time
 
-from src.middleware.config import DEFAULT_ROUTE_RULES
-from src.middleware.key_manager import APIKeyManager, mask_key
-from src.monitoring.logging_config import JSONLogFormatter
+from ratefortress.middleware.config import DEFAULT_ROUTE_RULES
+from ratefortress.middleware.key_manager import APIKeyManager, mask_key
+from ratefortress.monitoring.logging_config import JSONLogFormatter
 
 
 def test_api_key_issuance_and_verification():
@@ -108,7 +108,7 @@ def test_internal_endpoints_explicitly_rate_limited():
 
 def test_private_subnets_untrusted_by_default():
     """Check private subnets are untrusted by default, ignoring spoofed X-Forwarded-For."""
-    from src.middleware.trusted_proxy import resolve_client_ip
+    from ratefortress.middleware.trusted_proxy import resolve_client_ip
 
     # Without explicit configuration, private IPs (10.x, 192.168.x, 172.16.x) are untrusted
     resolved = resolve_client_ip(

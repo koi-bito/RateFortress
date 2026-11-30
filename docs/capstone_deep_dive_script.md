@@ -29,7 +29,7 @@ I built RateFortress to implement six algorithms in Python and Redis, back them 
 
 ## 6:00 to 9:00: Concurrency & Atomic Lua Scripts
 
-On Day 42, I tested 50 concurrent threads against a limit of 10. When using non-atomic Redis pipelines, 22 requests slipped through because threads checked the counter before other threads incremented it.
+On Day 42, I tested 50 concurrent threads against a limit of 10. When using non-atomic `GET` then `INCR` checks (re-verified on 2026-12-01 with FakeRedis, Python 3.13.13), 49 requests slipped through because threads checked the counter before other threads incremented it.
 
 To fix this, I moved the check and mutation logic into Redis Lua scripts. Redis runs Lua scripts atomically on its single execution thread, so check-and-increment operations execute in a single step with 0% over-admission.
 
@@ -39,11 +39,11 @@ All scripts operate strictly on a single key (`KEYS[1]`) so they run cleanly on 
 
 ## 9:00 to 12:00: Event Loop Architecture & Async Redis
 
-During load testing at 500 concurrent users, the synchronous redis client caused median latency to jump to 17 ms. Increasing connection pool size did not help because synchronous socket reads blocked Uvicorn's event loop.
+During load testing, synchronous Redis socket reads block Uvicorn's event loop under concurrency (the direct 500-user sync-vs-async latency delta from `run_load_tests.py` is **NOT RE-VERIFIED** in this environment).
 
-I migrated the middleware and storage calls to redis.asyncio. Under the same 500-user load, median latency dropped from 17 ms to 13 ms because the event loop could process other requests while waiting on Redis responses.
+Migrating the middleware and storage calls to `redis.asyncio` ensures the event loop can process other requests while awaiting Redis responses.
 
-I also added a circuit breaker in `src/middleware/circuit_breaker.py`. If Redis fails repeatedly, the breaker trips open and lets traffic pass rather than hanging every client connection.
+I also added a circuit breaker in `ratefortress/middleware/circuit_breaker.py`. If Redis fails repeatedly, the breaker trips open and lets traffic pass rather than hanging every client connection.
 
 ---
 

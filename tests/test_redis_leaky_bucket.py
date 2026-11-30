@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from src.algorithms.redis_leaky_bucket import RedisLeakyBucket
+from ratefortress.algorithms.redis_leaky_bucket import RedisLeakyBucket
 
 
 def test_allows_up_to_capacity(redis_client):

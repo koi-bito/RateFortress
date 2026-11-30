@@ -5,14 +5,14 @@ import os
 import fakeredis
 from fastapi.testclient import TestClient
 
-from src.api.admin import (
+from ratefortress.api.admin import (
     DEFAULT_ADMIN_KEY,
     set_admin_key_manager,
 )
-from src.api.main import create_app
-from src.middleware.config import API_KEYS
-from src.middleware.key_manager import APIKeyManager
-from src.storage.key_store import MemoryKeyStore, RedisKeyStore, reset_key_store
+from ratefortress.api.main import create_app
+from ratefortress.middleware.config import API_KEYS
+from ratefortress.middleware.key_manager import APIKeyManager
+from ratefortress.storage.key_store import MemoryKeyStore, RedisKeyStore, reset_key_store
 
 TEST_ADMIN_KEY = "rf_custom_test_admin_secret_key_2026"
 

@@ -12,11 +12,11 @@ In real systems, rate limiters protect databases from cascading failures and enf
 
 I built RateFortress to address those issues directly. It implements six algorithms (Fixed Window, Sliding Window Log, Sliding Window Counter, Token Bucket, Leaky Bucket, and GCRA) backed by Redis Lua scripts. It also includes endpoint prefix matching with a trie, Circuit Breaker fail-open handling, trusted proxy checks, and Prometheus metrics.
 
-In benchmarks, the in-memory Python limiters handle over 2 million requests per second, while the Redis Lua scripts process around 6,700 requests per second with zero concurrency leaks under 50-thread stress tests."
+In benchmarks measured on 2026-12-01 (Windows 11, Python 3.13.13), the in-memory Python limiters process 625,677 to 1,524,111 requests per second (`benchmarks/run_benchmark.py`), while FakeRedis Lua scripts process 5,687 to 7,004 requests per second (`benchmarks/run_redis_benchmark.py`, `USE_FAKE_REDIS=true`) with zero concurrency leaks under 50-thread stress tests (live Redis 7 container throughput: NOT RE-VERIFIED)."
 
 ---
 
-## 2. Capacity Estimation Quick Reference
+## 2. Capacity Estimation Quick Reference (Theoretical Sizing Model — NOT RE-VERIFIED on live cluster)
 
 When asked to size for 1 million requests per second with 10 million daily active keys:
 
@@ -45,7 +45,7 @@ In Redis, Token Bucket requires storing multiple hash fields (tokens and timesta
 ### What happens if Redis crashes?
 If an API gateway depends synchronously on Redis and Redis goes down, the gateway either throws 500 errors or hangs on socket timeouts until worker threads exhaust.
 
-I built a circuit breaker in `src/middleware/circuit_breaker.py` wrapping all Redis calls. In the closed state, calls execute normally with a 1.0-second timeout. After five consecutive failures, the breaker trips open and fails open, letting traffic pass through to upstream handlers.
+I built a circuit breaker in `ratefortress/middleware/circuit_breaker.py` wrapping all Redis calls. In the closed state, calls execute normally with a 1.0-second timeout. After five consecutive failures, the breaker trips open and fails open, letting traffic pass through to upstream handlers.
 
 A degraded rate limiter is much better than taking down the entire API. After a 30-second cooldown, trial requests test connectivity before resetting to closed.
 

@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from src.algorithms.sliding_window_log import SlidingWindowLog
+from ratefortress.algorithms.sliding_window_log import SlidingWindowLog
 
 
 def test_allows_up_to_limit():
