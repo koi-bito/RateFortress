@@ -10,3 +10,6 @@ loadtests/bin/
 *.exe
 .agents/
 
+# Generated Launch Video
+brag-output/
+brag-output-*/
